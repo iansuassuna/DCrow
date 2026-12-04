@@ -1,3 +1,6 @@
+package clientes;
+import clientes.Cliente;
+
 public class PessoaFisica extends Usuario implements Cliente{
     protected String cpf;
 
@@ -7,4 +10,13 @@ public class PessoaFisica extends Usuario implements Cliente{
     }
 
 
+    @Override
+    public String getDocumentoFiscal() {
+        return this.cpf;
+    }
+
+    @Override
+    public String getTipoDocumento() {
+        return "CPF";
+    }
 }
