@@ -14,5 +14,7 @@ public class Main {
         System.out.println("Uso do Armazenamento: " + servidorDedicado.getUsoArmazenamento() + "%");
         System.out.println("Sistema Operacional: " + servidorDedicado.getSistemaOperacional());
         System.out.println("Status: " + servidorDedicado.getStatus());
+
+
     }
 }

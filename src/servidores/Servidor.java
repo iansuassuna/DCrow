@@ -5,9 +5,9 @@ public abstract class Servidor {
     protected double memoriaRAMGB = 0;
     protected double armazenamentoGB = 0;
     protected String sistemaOperacional = null;
+    protected double armazenamentoTotalGB = 0;
     protected String status = null;
     protected double usoMemoriaRAM = 0;
-    protected double armazenamentoTotalGB = 0;
     protected double usoCpu = 0;
     protected double usoMemoria = 0;
     protected double usoArmazenamento = 0;
