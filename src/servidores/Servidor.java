@@ -3,6 +3,8 @@ package servidores;
 import usuarios.Cliente;
 
 public abstract class Servidor {
+    public static final double TEMPERATURA_AMBIENTE = 25;
+
     private int id;
     protected String modeloCpu = null;
     protected double memoriaRAMGB = 0;
@@ -13,6 +15,7 @@ public abstract class Servidor {
     protected double usoMemoriaRAM = 0;
     protected double usoCpu = 0;
     protected double usoArmazenamentoGB = 0;
+    protected double temperatura = TEMPERATURA_AMBIENTE;
     protected Cliente cliente = null;
     protected double valorDiaria = 0;
 
@@ -57,6 +60,52 @@ public abstract class Servidor {
     public void liberar() {
         this.cliente = null;
         this.status = StatusServidor.LIVRE;
+    }
+
+    public boolean estaLigado() {
+        return estado == EstadoOperacional.LIGADO;
+    }
+
+    public void registrarLeitura(double usoCpu, double usoMemoriaRAM, double temperatura) {
+        if (usoCpu < 0 || usoCpu > 100) {
+            throw new IllegalArgumentException("Uso de CPU deve estar entre 0 e 100%.");
+        }
+        if (usoMemoriaRAM < 0 || usoMemoriaRAM > memoriaRAMGB) {
+            throw new IllegalArgumentException("Uso de RAM deve estar entre 0 e " + memoriaRAMGB + "GB.");
+        }
+        this.usoCpu = usoCpu;
+        this.usoMemoriaRAM = usoMemoriaRAM;
+        this.temperatura = temperatura;
+    }
+
+    // RN03
+    public void desligarEmergencia() {
+        this.estado = EstadoOperacional.DESLIGADO;
+        this.usoCpu = 0;
+        this.usoMemoriaRAM = 0;
+    }
+
+    // Temperatura de um servidor ligado e ocioso; tipos que esquentam mais sobrescrevem.
+    public double getTemperaturaBase() {
+        return 30;
+    }
+
+    public double getPercentualMemoriaRAM() {
+        if (memoriaRAMGB == 0) {
+            return 0;
+        }
+        return usoMemoriaRAM / memoriaRAMGB * 100;
+    }
+
+    public double getPercentualArmazenamento() {
+        if (armazenamentoTotalGB == 0) {
+            return 0;
+        }
+        return usoArmazenamentoGB / armazenamentoTotalGB * 100;
+    }
+
+    public double getTemperatura() {
+        return temperatura;
     }
 
     public boolean estaFretadoPor(Cliente cliente) {

@@ -16,4 +16,9 @@ public class ServidorGPU extends Servidor{
         this.nucleosCUDA = nucleosCUDA;
         this.potenciaMaxima = potenciaMaxima;
     }
+
+    @Override
+    public double getTemperaturaBase() {
+        return 40;
+    }
 }

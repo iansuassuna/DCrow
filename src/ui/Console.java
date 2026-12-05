@@ -24,6 +24,12 @@ public class Console {
         return String.format("R$ %.2f", valor);
     }
 
+    public static String descreverTelemetria(Servidor servidor) {
+        return String.format("CPU %5.1f%% | RAM %5.1f%% | Disco %5.1f%% | %5.1f °C",
+                servidor.getUsoCpu(), servidor.getPercentualMemoriaRAM(),
+                servidor.getPercentualArmazenamento(), servidor.getTemperatura());
+    }
+
     public static String descreverServidor(Servidor servidor) {
         return "#" + servidor.getId() + " " + servidor.getClass().getSimpleName()
                 + " | CPU: " + servidor.getModeloCpu()

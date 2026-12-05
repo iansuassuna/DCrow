@@ -4,6 +4,7 @@ import autenticacao.Autenticador;
 import fretes.ContratoFrete;
 import fretes.FreteException;
 import fretes.GerenciadorFretes;
+import monitoramento.MonitorServidores;
 import pagamentos.CartaoCredito;
 import pagamentos.GerenciadorPagamentos;
 import pagamentos.MetodoPagamento;
@@ -24,22 +25,25 @@ public class PortalCliente {
     private final GerenciadorServidores gerenciadorServidores;
     private final GerenciadorFretes gerenciadorFretes;
     private final GerenciadorPagamentos gerenciadorPagamentos;
+    private final MonitorServidores monitor;
     private final Autenticador autenticador;
 
     public PortalCliente(Scanner sc, Cliente cliente, GerenciadorServidores gerenciadorServidores,
                          GerenciadorFretes gerenciadorFretes, GerenciadorPagamentos gerenciadorPagamentos,
-                         Autenticador autenticador) {
+                         MonitorServidores monitor, Autenticador autenticador) {
         this.sc = sc;
         this.cliente = cliente;
         this.gerenciadorServidores = gerenciadorServidores;
         this.gerenciadorFretes = gerenciadorFretes;
         this.gerenciadorPagamentos = gerenciadorPagamentos;
+        this.monitor = monitor;
         this.autenticador = autenticador;
     }
 
     public void executar() {
         boolean rodando = true;
         while (rodando) {
+            monitor.executarCiclo();
             int expirados = gerenciadorPagamentos.expirarVencidos();
             if (expirados > 0) {
                 System.out.println(expirados + " cobrança(s) vencida(s): contrato(s) cancelado(s) e servidor(es) liberado(s).");
@@ -86,6 +90,11 @@ public class PortalCliente {
         }
         if (!fretados.isEmpty()) {
             imprimirServidores("Servidores fretados:", fretados);
+            for (Servidor servidor : fretados) {
+                if (servidor.estaLigado()) {
+                    System.out.println("  #" + servidor.getId() + " agora: " + Console.descreverTelemetria(servidor));
+                }
+            }
         }
         if (!reservados.isEmpty()) {
             imprimirServidores("Aguardando pagamento (pague em \"Meus Contratos\"):", reservados);
