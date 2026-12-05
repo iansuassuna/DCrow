@@ -2,9 +2,15 @@ package ui;
 
 import servidores.Servidor;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.Scanner;
 
 public class Console {
+    public static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/uuuu")
+            .withResolverStyle(ResolverStyle.STRICT);
 
     public static int lerInteiro(Scanner sc, String mensagem) {
         System.out.print(mensagem);
@@ -29,6 +35,18 @@ public class Console {
     }
 
     // Lê uma linha inteira (aceita espaços), ignorando o que sobrou da leitura anterior.
+    public static LocalDate lerData(Scanner sc, String mensagem) {
+        System.out.print(mensagem);
+        while (true) {
+            String texto = sc.next();
+            try {
+                return LocalDate.parse(texto, FORMATO_DATA);
+            } catch (DateTimeParseException dtpe) {
+                System.out.print("Data inválida, use dd/mm/aaaa: ");
+            }
+        }
+    }
+
     public static String lerTexto(Scanner sc, String mensagem) {
         System.out.print(mensagem);
         String texto = sc.nextLine().trim();

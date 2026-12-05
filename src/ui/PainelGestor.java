@@ -9,7 +9,14 @@ import monitoramento.ComparadorPorDataHora;
 import monitoramento.GerenciadorAlertas;
 import monitoramento.MonitorServidores;
 import monitoramento.RegistroHistorico;
+import fretes.ContratoFrete;
 import pagamentos.GerenciadorPagamentos;
+import pagamentos.Pagamento;
+import relatorios.GeradorRelatorios;
+import relatorios.RelatorioErrosCriticos;
+import relatorios.RelatorioException;
+import relatorios.RelatorioFaturamento;
+import relatorios.RelatorioOcupacao;
 import servidores.EstadoOperacional;
 import servidores.GerenciadorServidores;
 import servidores.InventarioException;
@@ -22,6 +29,7 @@ import servidores.StatusServidor;
 import usuarios.Gestor;
 import usuarios.GerenciadorUsuarios;
 
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -40,12 +48,14 @@ public class PainelGestor {
     private final GerenciadorAlertas gerenciadorAlertas;
     private final MonitorServidores monitor;
     private final ControleRemoto controleRemoto;
+    private final GeradorRelatorios geradorRelatorios;
     private final Autenticador autenticador;
 
     public PainelGestor(Scanner sc, Gestor gestor, GerenciadorServidores gerenciadorServidores,
                         GerenciadorUsuarios gerenciadorUsuarios, GerenciadorFretes gerenciadorFretes,
                         GerenciadorPagamentos gerenciadorPagamentos, GerenciadorAlertas gerenciadorAlertas,
-                        MonitorServidores monitor, ControleRemoto controleRemoto, Autenticador autenticador) {
+                        MonitorServidores monitor, ControleRemoto controleRemoto,
+                        GeradorRelatorios geradorRelatorios, Autenticador autenticador) {
         this.sc = sc;
         this.gestor = gestor;
         this.gerenciadorServidores = gerenciadorServidores;
@@ -55,6 +65,7 @@ public class PainelGestor {
         this.gerenciadorAlertas = gerenciadorAlertas;
         this.monitor = monitor;
         this.controleRemoto = controleRemoto;
+        this.geradorRelatorios = geradorRelatorios;
         this.autenticador = autenticador;
     }
 
@@ -85,7 +96,7 @@ public class PainelGestor {
                     emDesenvolvimento("RF03");
                     break;
                 case 6:
-                    emDesenvolvimento("RF06");
+                    emitirRelatorios();
                     break;
                 case 7:
                     emDesenvolvimento("RF04");
@@ -529,6 +540,144 @@ public class PainelGestor {
         }
         gerenciadorServidores.removerRack(rack);
         System.out.println("Rack " + rack.getNome() + " removido.");
+    }
+
+    private void emitirRelatorios() {
+        System.out.print("1- Máquinas fretadas vs. disponíveis\n2- Faturamento no período\n"
+                + "3- Histórico de erros críticos\n0- Voltar\n");
+        int opcao = Console.lerInteiro(sc, "Escolha: ");
+        switch (opcao) {
+            case 1:
+                imprimirOcupacao(geradorRelatorios.gerarOcupacao());
+                break;
+            case 2:
+                emitirFaturamento();
+                break;
+            case 3:
+                imprimirErrosCriticos(geradorRelatorios.gerarErrosCriticos());
+                break;
+            case 0:
+                break;
+            default:
+                System.out.println("Opção inválida!");
+        }
+    }
+
+    private void imprimirOcupacao(RelatorioOcupacao relatorio) {
+        System.out.println();
+        System.out.println("=== Relatório: máquinas fretadas vs. disponíveis ===");
+        System.out.println("Gerado em " + relatorio.getDataGeracao().format(FORMATO_DATA_HORA));
+        System.out.println("Total: " + relatorio.getTotalServidores()
+                + " | Fretadas " + relatorio.getContratosAtivos().size()
+                + " | Reservadas " + relatorio.getReservados().size()
+                + " | Disponíveis " + relatorio.getDisponiveis().size()
+                + " | Livres mas indisponíveis " + relatorio.getIndisponiveis().size());
+        System.out.println(String.format("Taxa de ocupação: %.1f%%", relatorio.getTaxaOcupacao()));
+
+        System.out.println("Fretadas:");
+        if (relatorio.getContratosAtivos().isEmpty()) {
+            System.out.println("  (nenhuma)");
+        }
+        for (ContratoFrete contrato : relatorio.getContratosAtivos()) {
+            System.out.println("  #" + contrato.getServidor().getId() + " " + contrato.getServidor().getClass().getSimpleName()
+                    + " | Cliente: " + contrato.getCliente().getNome()
+                    + " | Contrato " + contrato.getId() + " até " + contrato.getDataFim().format(Console.FORMATO_DATA)
+                    + " | " + Console.formatarValor(contrato.getValorTotal()));
+        }
+        imprimirListaRelatorio("Reservadas (aguardando pagamento):", relatorio.getReservados());
+        imprimirListaRelatorio("Disponíveis (RN01: livres e ligadas):", relatorio.getDisponiveis());
+        imprimirListaRelatorio("Livres mas indisponíveis:", relatorio.getIndisponiveis());
+    }
+
+    private void imprimirListaRelatorio(String titulo, List<Servidor> servidores) {
+        System.out.println(titulo);
+        if (servidores.isEmpty()) {
+            System.out.println("  (nenhuma)");
+        }
+        for (Servidor servidor : servidores) {
+            System.out.println("  " + Console.descreverServidor(servidor) + " | " + servidor.getEstado());
+        }
+    }
+
+    private void emitirFaturamento() {
+        System.out.print("1- Hoje\n2- Últimos 7 dias\n3- Este mês\n4- Escolher datas\n");
+        int opcao = Console.lerInteiro(sc, "Período: ");
+        LocalDate hoje = LocalDate.now();
+        LocalDate inicio;
+        LocalDate fim = hoje;
+        switch (opcao) {
+            case 1:
+                inicio = hoje;
+                break;
+            case 2:
+                inicio = hoje.minusDays(6);
+                break;
+            case 3:
+                inicio = hoje.withDayOfMonth(1);
+                break;
+            case 4:
+                inicio = Console.lerData(sc, "Data inicial (dd/mm/aaaa): ");
+                fim = Console.lerData(sc, "Data final (dd/mm/aaaa): ");
+                break;
+            default:
+                System.out.println("Opção inválida!");
+                return;
+        }
+        try {
+            imprimirFaturamento(geradorRelatorios.gerarFaturamento(inicio, fim));
+        } catch (RelatorioException re) {
+            System.out.println("Relatório não gerado: " + re.getMessage());
+        }
+    }
+
+    private void imprimirFaturamento(RelatorioFaturamento relatorio) {
+        System.out.println();
+        System.out.println("=== Relatório: faturamento de " + relatorio.getInicio().format(Console.FORMATO_DATA)
+                + " a " + relatorio.getFim().format(Console.FORMATO_DATA) + " ===");
+        System.out.println("Gerado em " + relatorio.getDataGeracao().format(FORMATO_DATA_HORA));
+        if (relatorio.getPagamentos().isEmpty()) {
+            System.out.println("Nenhum pagamento aprovado no período.");
+            return;
+        }
+        for (Pagamento pagamento : relatorio.getPagamentos()) {
+            System.out.println("  " + pagamento.getDataPagamento().format(Console.FORMATO_DATA)
+                    + " | Contrato " + pagamento.getContrato().getId()
+                    + " | " + pagamento.getCliente().getNome()
+                    + " | Servidor #" + pagamento.getContrato().getServidor().getId()
+                    + " | " + pagamento.getMetodo().getDescricao()
+                    + " | " + Console.formatarValor(pagamento.getValorPago()));
+        }
+        System.out.println("Pagamentos: " + relatorio.getPagamentos().size()
+                + " | Ticket médio: " + Console.formatarValor(relatorio.getTicketMedio()));
+        System.out.println("Descontos concedidos (RN04): " + Console.formatarValor(relatorio.getTotalDescontos())
+                + " | Juros do cartão: " + Console.formatarValor(relatorio.getTotalAcrescimos()));
+        System.out.println("Faturamento total: " + Console.formatarValor(relatorio.getTotalRecebido()));
+    }
+
+    private void imprimirErrosCriticos(RelatorioErrosCriticos relatorio) {
+        System.out.println();
+        System.out.println("=== Relatório: máquinas com erro crítico ===");
+        System.out.println("Gerado em " + relatorio.getDataGeracao().format(FORMATO_DATA_HORA));
+        if (relatorio.getServidores().isEmpty()) {
+            System.out.println("Nenhum erro crítico registrado.");
+            return;
+        }
+        for (Servidor servidor : relatorio.getServidores()) {
+            List<Alerta> alertas = relatorio.listarAlertasDe(servidor);
+            String linha = "#" + servidor.getId() + " " + servidor.getClass().getSimpleName()
+                    + " | " + alertas.size() + " erro(s) crítico(s)";
+            if (gerenciadorServidores.buscarPorId(servidor.getId()) == null) {
+                linha += " | removido do inventário";
+            } else {
+                linha += " | agora " + servidor.getEstado();
+            }
+            System.out.println(linha);
+            for (Alerta alerta : alertas) {
+                System.out.println("    " + alerta.getDataHora().format(FORMATO_DATA_HORA) + " | " + alerta.getDescricao());
+            }
+        }
+        System.out.println("Total: " + relatorio.getAlertas().size() + " erro(s) crítico(s) em "
+                + relatorio.getServidores().size() + " máquina(s).");
     }
 
     private void emDesenvolvimento(String requisito) {
