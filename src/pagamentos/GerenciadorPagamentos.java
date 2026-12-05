@@ -112,6 +112,26 @@ public class GerenciadorPagamentos {
         return resultado;
     }
 
+    public List<Pagamento> listarPendentes() {
+        List<Pagamento> resultado = new ArrayList<>();
+        for (Pagamento pagamento : pagamentos) {
+            if (pagamento.estaPendente()) {
+                resultado.add(pagamento);
+            }
+        }
+        return resultado;
+    }
+
+    public double calcularTotalRecebido() {
+        double total = 0;
+        for (Pagamento pagamento : pagamentos) {
+            if (pagamento.getStatus() == StatusPagamento.APROVADO) {
+                total += pagamento.getValorPago();
+            }
+        }
+        return total;
+    }
+
     public List<Pagamento> getPagamentos() {
         return pagamentos;
     }

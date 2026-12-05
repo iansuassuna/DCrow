@@ -1,6 +1,6 @@
 package pagamentos;
 
-public class CartaoCredito extends MetodoPagamento {
+public class CartaoCredito implements MetodoPagamento {
     public static final int MAX_PARCELAS = 12;
     public static final int PARCELAS_SEM_JUROS = 3;
     public static final double JUROS_POR_PARCELA = 0.02; // 2% por parcela acima de 3x

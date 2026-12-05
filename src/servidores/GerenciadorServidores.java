@@ -7,41 +7,58 @@ import java.util.List;
 
 public class GerenciadorServidores {
     private List<Servidor> servidores;
+    private int proximoId;
 
     public GerenciadorServidores() {
         this.servidores = new ArrayList<>();
+        this.proximoId = 1;
     }
 
     public void adicionarServidor(Servidor servidor) {
+        registrar(servidor);
+    }
+
+    private void registrar(Servidor servidor) {
+        servidor.definirId(proximoId);
+        proximoId++;
         this.servidores.add(servidor);
     }
 
+    public Servidor buscarPorId(int id) {
+        for (Servidor servidor : servidores) {
+            if (servidor.getId() == id) {
+                return servidor;
+            }
+        }
+        return null;
+    }
+
     public Servidor criarServidorDedicado(String modeloCpu, double usoArmazenamento, double usoMemoria, double usoCpu, double armazenamentoTotalGB,
-                                      double usoMemoriaRAM, StatusServidor status, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB){
+                                      double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB){
         Servidor servidor = new ServidorDedicado(modeloCpu, usoArmazenamento, usoMemoria, usoCpu, armazenamentoTotalGB,
-                usoMemoriaRAM, status, sistemaOperacional, armazenamentoGB, memoriaRAMGB);
-        this.servidores.add(servidor);
+                usoMemoriaRAM, estado, sistemaOperacional, armazenamentoGB, memoriaRAMGB);
+        registrar(servidor);
         return servidor;
     }
 
     public Servidor criarServidorGPU(String modeloCpu, double usoArmazenamento, double usoMemoria, double usoCpu, double armazenamentoTotalGB,
-                                 double usoMemoriaRAM, StatusServidor status, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB,
+                                 double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB,
                                  int quantidadeGPUs, String modeloGPU, double memoriaVRAM, int nucleosCUDA, double potenciaMaxima){
 
         Servidor servidor = new ServidorGPU(
-                modeloCpu,usoArmazenamento,usoMemoria,usoCpu,armazenamentoTotalGB,usoMemoriaRAM,status,sistemaOperacional,
+                modeloCpu,usoArmazenamento,usoMemoria,usoCpu,armazenamentoTotalGB,usoMemoriaRAM,estado,sistemaOperacional,
                 armazenamentoGB,memoriaRAMGB,quantidadeGPUs,modeloGPU,memoriaVRAM,nucleosCUDA,potenciaMaxima);
-        this.servidores.add(servidor);
+        registrar(servidor);
         return servidor;
     }
 
     public Servidor criarServidorStorage(String modeloCpu, double usoArmazenamento, double usoMemoria, double usoCpu, double armazenamentoTotalGB,
-                                     double usoMemoriaRAM, StatusServidor status, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB,
+                                     double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB,
                                      int qtdDiscos, String tipoDisco, String nivelRaid, double iopsMaximo, double capacidadeUtilDisponivel){
 
         Servidor servidor = new ServidorStorage(modeloCpu,usoArmazenamento,usoMemoria,usoCpu,armazenamentoTotalGB,
-                usoMemoriaRAM,status,sistemaOperacional,armazenamentoGB,memoriaRAMGB,qtdDiscos,tipoDisco,nivelRaid,iopsMaximo,capacidadeUtilDisponivel);
-        this.servidores.add(servidor);
+                usoMemoriaRAM,estado,sistemaOperacional,armazenamentoGB,memoriaRAMGB,qtdDiscos,tipoDisco,nivelRaid,iopsMaximo,capacidadeUtilDisponivel);
+        registrar(servidor);
         return servidor;
 
     }
@@ -68,6 +85,16 @@ public class GerenciadorServidores {
         List<Servidor> resultado = new ArrayList<>();
         for (Servidor servidor : servidores) {
             if (servidor.getStatus() == status) {
+                resultado.add(servidor);
+            }
+        }
+        return resultado;
+    }
+
+    public List<Servidor> listarPorEstado(EstadoOperacional estado) {
+        List<Servidor> resultado = new ArrayList<>();
+        for (Servidor servidor : servidores) {
+            if (servidor.getEstado() == estado) {
                 resultado.add(servidor);
             }
         }

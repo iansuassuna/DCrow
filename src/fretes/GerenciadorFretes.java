@@ -104,7 +104,8 @@ public class GerenciadorFretes {
         }
         // RN01
         if (!servidor.estaDisponivel()) {
-            throw new FreteException("Servidor indisponível para frete (status: " + servidor.getStatus() + ").");
+            throw new FreteException("Servidor indisponível para frete (status: " + servidor.getStatus()
+                    + ", estado: " + servidor.getEstado() + ").");
         }
     }
 }

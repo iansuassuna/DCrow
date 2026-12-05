@@ -3,43 +3,50 @@ package servidores;
 import usuarios.Cliente;
 
 public abstract class Servidor {
+    private int id;
     protected String modeloCpu = null;
     protected double memoriaRAMGB = 0;
     protected String sistemaOperacional = null;
     protected double armazenamentoTotalGB = 0;
     protected StatusServidor status = StatusServidor.LIVRE;
+    protected EstadoOperacional estado;
     protected double usoMemoriaRAM = 0;
     protected double usoCpu = 0;
     protected double usoArmazenamentoGB = 0;
     protected Cliente cliente = null;
     protected double valorDiaria = 0;
 
-    public Servidor(String modeloCpu, double usoArmazenamento, double usoMemoria, double usoCpu, double armazenamentoTotalGB, double usoMemoriaRAM, StatusServidor status, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB) {
+    public Servidor(String modeloCpu, double usoArmazenamento, double usoMemoria, double usoCpu, double armazenamentoTotalGB, double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB) {
         this.modeloCpu = modeloCpu;
         this.usoArmazenamentoGB = usoArmazenamento;
         this.usoCpu = usoCpu;
         this.armazenamentoTotalGB = armazenamentoTotalGB;
         this.usoMemoriaRAM = usoMemoriaRAM;
-        this.status = status;
+        this.estado = estado;
         this.sistemaOperacional = sistemaOperacional;
         this.memoriaRAMGB = memoriaRAMGB;
     }
 
-    // RN01: só pode ser fretado se estiver livre (nem fretado, nem offline, nem em manutenção)
-    public boolean estaDisponivel() {
-        return status == StatusServidor.LIVRE;
+    void definirId(int id) {
+        if (this.id != 0) {
+            throw new IllegalStateException("O servidor já tem id.");
+        }
+        this.id = id;
     }
 
-    // LIVRE -> RESERVADO: o cliente confirmou o frete e falta pagar
+    // RN01: livre para frete e funcionando
+    public boolean estaDisponivel() {
+        return status == StatusServidor.LIVRE && estado == EstadoOperacional.LIGADO;
+    }
+
     public void reservar(Cliente cliente) {
         if (!estaDisponivel()) {
-            throw new IllegalStateException("Servidor indisponível para frete (status: " + status + ").");
+            throw new IllegalStateException("Servidor indisponível para frete (status: " + status + ", estado: " + estado + ").");
         }
         this.cliente = cliente;
         this.status = StatusServidor.RESERVADO;
     }
 
-    // RESERVADO -> FRETADO: pagamento aprovado
     public void confirmarFrete() {
         if (status != StatusServidor.RESERVADO) {
             throw new IllegalStateException("Só um servidor reservado pode ter o frete confirmado (status: " + status + ").");
@@ -100,19 +107,20 @@ public abstract class Servidor {
         this.armazenamentoTotalGB = armazenamentoTotalGB;
     }
 
+    public int getId() {
+        return id;
+    }
+
     public StatusServidor getStatus() {
         return status;
     }
 
-    // Para OFFLINE/MANUTENCAO/LIVRE. Fretar passa obrigatoriamente por fretar(cliente).
-    public void setStatus(StatusServidor status) {
-        if (status == StatusServidor.RESERVADO || status == StatusServidor.FRETADO) {
-            throw new IllegalArgumentException("Reserva e frete passam pelo GerenciadorFretes, não por setStatus.");
-        }
-        if (status == StatusServidor.LIVRE) {
-            this.cliente = null;
-        }
-        this.status = status;
+    public EstadoOperacional getEstado() {
+        return estado;
+    }
+
+    public void setEstado(EstadoOperacional estado) {
+        this.estado = estado;
     }
 
     public double getUsoMemoriaRAM() {
@@ -152,5 +160,22 @@ public abstract class Servidor {
             throw new IllegalArgumentException("O valor da diária não pode ser negativo.");
         }
         this.valorDiaria = valorDiaria;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof Servidor)) {
+            return false;
+        }
+        Servidor outro = (Servidor) o;
+        return id != 0 && id == outro.id;
+    }
+
+    @Override
+    public int hashCode() {
+        return Integer.hashCode(id);
     }
 }

@@ -2,7 +2,7 @@ package pagamentos;
 
 import usuarios.Cliente;
 
-public class SaldoConta extends MetodoPagamento {
+public class SaldoConta implements MetodoPagamento {
 
     @Override
     public void processar(Pagamento pagamento) throws PagamentoException {

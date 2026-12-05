@@ -28,8 +28,12 @@ public abstract class Usuario {
     // mesmo que sejam objetos diferentes na memória (ex.: carregados de arquivo).
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Usuario)) return false;
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof Usuario)) {
+            return false;
+        }
         Usuario outro = (Usuario) o;
         return Objects.equals(id, outro.id);
     }

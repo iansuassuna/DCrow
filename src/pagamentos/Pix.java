@@ -1,6 +1,6 @@
 package pagamentos;
 
-public class Pix extends MetodoPagamento {
+public class Pix implements MetodoPagamento {
 
     @Override
     public void processar(Pagamento pagamento) {

@@ -23,6 +23,16 @@ public class GerenciadorUsuarios {
         return this.usuarios;
     }
 
+    public List<Cliente> listarClientes() {
+        List<Cliente> clientes = new ArrayList<>();
+        for (Usuario usuario : usuarios) {
+            if (usuario instanceof Cliente) {
+                clientes.add((Cliente) usuario);
+            }
+        }
+        return clientes;
+    }
+
     public Usuario buscarUsuarioPorEmail(String email) {
         for (Usuario usuario : usuarios) {
             if (usuario.getEmail().equals(email)) {
