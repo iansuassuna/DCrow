@@ -51,6 +51,16 @@ public class GerenciadorAlertas {
         return total;
     }
 
+    public List<Alerta> listarPor(Servidor servidor) {
+        List<Alerta> resultado = new ArrayList<>();
+        for (Alerta alerta : alertas) {
+            if (alerta.getServidor().equals(servidor)) {
+                resultado.add(alerta);
+            }
+        }
+        return resultado;
+    }
+
     public List<Alerta> listarCriticosPor(Servidor servidor) {
         List<Alerta> resultado = new ArrayList<>();
         for (Alerta alerta : alertas) {

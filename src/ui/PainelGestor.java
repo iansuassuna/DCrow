@@ -1,10 +1,14 @@
 package ui;
 
 import autenticacao.Autenticador;
+import controle.ControleRemoto;
+import controle.ControleRemotoException;
 import fretes.GerenciadorFretes;
 import monitoramento.Alerta;
+import monitoramento.ComparadorPorDataHora;
 import monitoramento.GerenciadorAlertas;
 import monitoramento.MonitorServidores;
+import monitoramento.RegistroHistorico;
 import pagamentos.GerenciadorPagamentos;
 import servidores.EstadoOperacional;
 import servidores.GerenciadorServidores;
@@ -14,6 +18,8 @@ import usuarios.Gestor;
 import usuarios.GerenciadorUsuarios;
 
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Scanner;
 
@@ -28,12 +34,13 @@ public class PainelGestor {
     private final GerenciadorPagamentos gerenciadorPagamentos;
     private final GerenciadorAlertas gerenciadorAlertas;
     private final MonitorServidores monitor;
+    private final ControleRemoto controleRemoto;
     private final Autenticador autenticador;
 
     public PainelGestor(Scanner sc, Gestor gestor, GerenciadorServidores gerenciadorServidores,
                         GerenciadorUsuarios gerenciadorUsuarios, GerenciadorFretes gerenciadorFretes,
                         GerenciadorPagamentos gerenciadorPagamentos, GerenciadorAlertas gerenciadorAlertas,
-                        MonitorServidores monitor, Autenticador autenticador) {
+                        MonitorServidores monitor, ControleRemoto controleRemoto, Autenticador autenticador) {
         this.sc = sc;
         this.gestor = gestor;
         this.gerenciadorServidores = gerenciadorServidores;
@@ -42,6 +49,7 @@ public class PainelGestor {
         this.gerenciadorPagamentos = gerenciadorPagamentos;
         this.gerenciadorAlertas = gerenciadorAlertas;
         this.monitor = monitor;
+        this.controleRemoto = controleRemoto;
         this.autenticador = autenticador;
     }
 
@@ -63,7 +71,7 @@ public class PainelGestor {
                     gerenciarAlertas();
                     break;
                 case 3:
-                    emDesenvolvimento("RF02");
+                    controlarRemotamente();
                     break;
                 case 4:
                     emDesenvolvimento("RF01");
@@ -194,13 +202,10 @@ public class PainelGestor {
             gerenciadorAlertas.marcarTodosComoLidos();
             System.out.println("Alertas marcados como lidos.");
         } else if (opcao == 2) {
-            List<Alerta> todos = gerenciadorAlertas.getAlertas();
-            if (todos.isEmpty()) {
-                System.out.println("Nenhum alerta registrado.");
-            } else {
-                System.out.println("Histórico de alertas:");
-                imprimirAlertas(todos);
-            }
+            List<RegistroHistorico> historico = new ArrayList<>();
+            historico.addAll(gerenciadorAlertas.getAlertas());
+            historico.addAll(controleRemoto.getComandos());
+            imprimirHistorico("Histórico de alertas e comandos:", historico);
         }
     }
 
@@ -210,6 +215,107 @@ public class PainelGestor {
                     + alerta.getNivel() + " | #" + alerta.getServidor().getId() + " "
                     + alerta.getServidor().getClass().getSimpleName()
                     + " | " + alerta.getTipo() + " | " + alerta.getMensagem());
+        }
+    }
+
+    private void controlarRemotamente() {
+        System.out.println("Servidores:");
+        for (Servidor servidor : gerenciadorServidores.getServidores()) {
+            String linha = "#" + servidor.getId() + " " + servidor.getClass().getSimpleName()
+                    + " | " + servidor.getEstado() + " | " + servidor.getStatus()
+                    + " | SO: " + servidor.getSistemaOperacional()
+                    + " | " + String.format("%.1f °C", servidor.getTemperatura());
+            if (servidor.getCliente() != null) {
+                linha += " | Cliente: " + servidor.getCliente().getNome();
+            }
+            System.out.println(linha);
+        }
+
+        int id = Console.lerInteiro(sc, "Id do servidor (0 para voltar): ");
+        if (id == 0) {
+            return;
+        }
+        Servidor servidor = gerenciadorServidores.buscarPorId(id);
+        if (servidor == null) {
+            System.out.println("Servidor não encontrado.");
+            return;
+        }
+
+        System.out.print("1- Ligar\n2- Desligar\n3- Reiniciar\n4- Formatar / reinstalar SO\n"
+                + "5- Colocar em manutenção\n6- Retirar da manutenção\n7- Histórico deste servidor\n0- Voltar\n");
+        int opcao = Console.lerInteiro(sc, "Escolha: ");
+        if (opcao == 0) {
+            return;
+        }
+        if (opcao == 7) {
+            List<RegistroHistorico> historico = new ArrayList<>();
+            historico.addAll(gerenciadorAlertas.listarPor(servidor));
+            historico.addAll(controleRemoto.listarPor(servidor));
+            imprimirHistorico("Histórico do servidor #" + servidor.getId() + ":", historico);
+            return;
+        }
+        if (opcao < 1 || opcao > 7) {
+            System.out.println("Opção inválida!");
+            return;
+        }
+
+        boolean afetaCliente = opcao == 2 || opcao == 3 || opcao == 5;
+        if (afetaCliente && servidor.getCliente() != null) {
+            if (!Console.confirmar(sc, "O servidor está com o cliente " + servidor.getCliente().getNome()
+                    + " (" + servidor.getStatus() + "). Continuar?")) {
+                System.out.println("Comando cancelado.");
+                return;
+            }
+        }
+
+        try {
+            switch (opcao) {
+                case 1:
+                    controleRemoto.ligar(servidor, gestor);
+                    break;
+                case 2:
+                    controleRemoto.desligar(servidor, gestor);
+                    break;
+                case 3:
+                    controleRemoto.reiniciar(servidor, gestor);
+                    break;
+                case 4:
+                    controleRemoto.verificarSePodeFormatar(servidor);
+                    String novoSistema = Console.lerTexto(sc, "Novo sistema operacional: ");
+                    if (!Console.confirmar(sc, "Formatar o servidor #" + servidor.getId()
+                            + " apagando todos os dados e instalar " + novoSistema + "?")) {
+                        System.out.println("Comando cancelado.");
+                        return;
+                    }
+                    controleRemoto.formatar(servidor, novoSistema, gestor);
+                    break;
+                case 5:
+                    controleRemoto.colocarEmManutencao(servidor, gestor);
+                    break;
+                case 6:
+                    controleRemoto.retirarDaManutencao(servidor, gestor);
+                    break;
+                default:
+                    break;
+            }
+            System.out.println("Comando executado. Servidor #" + servidor.getId() + " agora está "
+                    + servidor.getEstado() + " | SO: " + servidor.getSistemaOperacional() + ".");
+        } catch (ControleRemotoException cre) {
+            System.out.println("Comando recusado: " + cre.getMessage());
+        }
+    }
+
+    private void imprimirHistorico(String titulo, List<RegistroHistorico> historico) {
+        if (historico.isEmpty()) {
+            System.out.println("Nenhum registro.");
+            return;
+        }
+        Collections.sort(historico, new ComparadorPorDataHora());
+        System.out.println(titulo);
+        for (RegistroHistorico registro : historico) {
+            System.out.println("[" + registro.getDataHora().format(FORMATO_DATA_HORA) + "] #"
+                    + registro.getServidor().getId() + " " + registro.getServidor().getClass().getSimpleName()
+                    + " | " + registro.getDescricao());
         }
     }
 

@@ -15,6 +15,16 @@ public class Console {
         return sc.nextInt();
     }
 
+    // Lê uma linha inteira (aceita espaços), ignorando o que sobrou da leitura anterior.
+    public static String lerTexto(Scanner sc, String mensagem) {
+        System.out.print(mensagem);
+        String texto = sc.nextLine().trim();
+        while (texto.isEmpty()) {
+            texto = sc.nextLine().trim();
+        }
+        return texto;
+    }
+
     public static boolean confirmar(Scanner sc, String pergunta) {
         System.out.print(pergunta + " (s/n): ");
         return sc.next().equalsIgnoreCase("s");

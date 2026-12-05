@@ -1,5 +1,6 @@
 import autenticacao.AutenticacaoException;
 import autenticacao.Autenticador;
+import controle.ControleRemoto;
 import fretes.GerenciadorFretes;
 import monitoramento.GerenciadorAlertas;
 import monitoramento.MonitorServidores;
@@ -25,6 +26,7 @@ public class Sistema {
         GerenciadorPagamentos gerenciadorPagamentos = new GerenciadorPagamentos(gerenciadorFretes);
         GerenciadorAlertas gerenciadorAlertas = new GerenciadorAlertas();
         MonitorServidores monitor = new MonitorServidores(gerenciadorServidores, gerenciadorAlertas);
+        ControleRemoto controleRemoto = new ControleRemoto();
         Autenticador autenticador = new Autenticador(gerenciadorUsuarios);
 
         PessoaFisica joao = new PessoaFisica("1", "João", "joao@exemplo.com", "123", "123.456.789-00");
@@ -52,7 +54,7 @@ public class Sistema {
 
         if (usuario instanceof Gestor) {
             PainelGestor painel = new PainelGestor(sc, (Gestor) usuario, gerenciadorServidores, gerenciadorUsuarios,
-                    gerenciadorFretes, gerenciadorPagamentos, gerenciadorAlertas, monitor, autenticador);
+                    gerenciadorFretes, gerenciadorPagamentos, gerenciadorAlertas, monitor, controleRemoto, autenticador);
             painel.executar();
         } else {
             PortalCliente portal = new PortalCliente(sc, (Cliente) usuario, gerenciadorServidores,

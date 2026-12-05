@@ -78,11 +78,60 @@ public abstract class Servidor {
         this.temperatura = temperatura;
     }
 
+    public void ligar() {
+        if (estado != EstadoOperacional.DESLIGADO && estado != EstadoOperacional.ERRO) {
+            throw new IllegalStateException("Só um servidor desligado ou com erro pode ser ligado (estado: " + estado + ").");
+        }
+        this.estado = EstadoOperacional.LIGADO;
+    }
+
+    public void desligar() {
+        if (estado != EstadoOperacional.LIGADO && estado != EstadoOperacional.ERRO) {
+            throw new IllegalStateException("Só um servidor ligado ou com erro pode ser desligado (estado: " + estado + ").");
+        }
+        this.estado = EstadoOperacional.DESLIGADO;
+        zerarUso();
+    }
+
+    public void reiniciar() {
+        if (estado != EstadoOperacional.LIGADO) {
+            throw new IllegalStateException("Só um servidor ligado pode ser reiniciado (estado: " + estado + ").");
+        }
+        zerarUso();
+    }
+
+    public void formatar(String novoSistemaOperacional) {
+        if (estado == EstadoOperacional.DESLIGADO) {
+            throw new IllegalStateException("Um servidor desligado não pode ser formatado.");
+        }
+        this.sistemaOperacional = novoSistemaOperacional;
+        this.usoArmazenamentoGB = 0;
+    }
+
+    public void entrarEmManutencao() {
+        if (estado == EstadoOperacional.MANUTENCAO) {
+            throw new IllegalStateException("O servidor já está em manutenção.");
+        }
+        this.estado = EstadoOperacional.MANUTENCAO;
+        zerarUso();
+    }
+
+    public void sairDaManutencao() {
+        if (estado != EstadoOperacional.MANUTENCAO) {
+            throw new IllegalStateException("O servidor não está em manutenção.");
+        }
+        this.estado = EstadoOperacional.LIGADO;
+    }
+
+    private void zerarUso() {
+        this.usoCpu = 0;
+        this.usoMemoriaRAM = 0;
+    }
+
     // RN03
     public void desligarEmergencia() {
         this.estado = EstadoOperacional.DESLIGADO;
-        this.usoCpu = 0;
-        this.usoMemoriaRAM = 0;
+        zerarUso();
     }
 
     // Temperatura de um servidor ligado e ocioso; tipos que esquentam mais sobrescrevem.
@@ -166,10 +215,6 @@ public abstract class Servidor {
 
     public EstadoOperacional getEstado() {
         return estado;
-    }
-
-    public void setEstado(EstadoOperacional estado) {
-        this.estado = estado;
     }
 
     public double getUsoMemoriaRAM() {
