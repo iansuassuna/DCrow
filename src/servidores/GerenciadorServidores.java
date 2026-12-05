@@ -74,6 +74,16 @@ public class GerenciadorServidores {
         return resultado;
     }
 
+    public List<Servidor> listarReservadosPor(Cliente cliente) {
+        List<Servidor> reservados = new ArrayList<>();
+        for (Servidor servidor : servidores) {
+            if (servidor.estaReservadoPor(cliente)) {
+                reservados.add(servidor);
+            }
+        }
+        return reservados;
+    }
+
     public List<Servidor> listarFretadosPor(Cliente cliente) {
         List<Servidor> fretados = new ArrayList<>();
         for (Servidor servidor : servidores) {

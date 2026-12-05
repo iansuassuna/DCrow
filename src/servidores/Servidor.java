@@ -30,11 +30,20 @@ public abstract class Servidor {
         return status == StatusServidor.LIVRE;
     }
 
-    public void fretar(Cliente cliente) {
+    // LIVRE -> RESERVADO: o cliente confirmou o frete e falta pagar
+    public void reservar(Cliente cliente) {
         if (!estaDisponivel()) {
             throw new IllegalStateException("Servidor indisponível para frete (status: " + status + ").");
         }
         this.cliente = cliente;
+        this.status = StatusServidor.RESERVADO;
+    }
+
+    // RESERVADO -> FRETADO: pagamento aprovado
+    public void confirmarFrete() {
+        if (status != StatusServidor.RESERVADO) {
+            throw new IllegalStateException("Só um servidor reservado pode ter o frete confirmado (status: " + status + ").");
+        }
         this.status = StatusServidor.FRETADO;
     }
 
@@ -44,6 +53,14 @@ public abstract class Servidor {
     }
 
     public boolean estaFretadoPor(Cliente cliente) {
+        return status == StatusServidor.FRETADO && pertenceA(cliente);
+    }
+
+    public boolean estaReservadoPor(Cliente cliente) {
+        return status == StatusServidor.RESERVADO && pertenceA(cliente);
+    }
+
+    private boolean pertenceA(Cliente cliente) {
         return this.cliente != null && this.cliente.equals(cliente);
     }
 
@@ -89,8 +106,8 @@ public abstract class Servidor {
 
     // Para OFFLINE/MANUTENCAO/LIVRE. Fretar passa obrigatoriamente por fretar(cliente).
     public void setStatus(StatusServidor status) {
-        if (status == StatusServidor.FRETADO) {
-            throw new IllegalArgumentException("Use fretar(cliente) para fretar um servidor.");
+        if (status == StatusServidor.RESERVADO || status == StatusServidor.FRETADO) {
+            throw new IllegalArgumentException("Reserva e frete passam pelo GerenciadorFretes, não por setStatus.");
         }
         if (status == StatusServidor.LIVRE) {
             this.cliente = null;

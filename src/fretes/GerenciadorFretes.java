@@ -22,13 +22,31 @@ public class GerenciadorFretes {
         return new ContratoFrete(cliente, servidor, LocalDate.now(), dias);
     }
 
+    // Cria o contrato PENDENTE e já reserva o servidor, para ninguém fretá-lo enquanto o cliente paga.
+    // O contrato só fica ATIVO quando o pagamento for confirmado.
     public ContratoFrete fretar(Cliente cliente, Servidor servidor, int dias) throws FreteException {
         ContratoFrete contrato = simular(cliente, servidor, dias); // valida tudo antes de mudar estado
-        servidor.fretar(cliente);
-        contrato.ativar(proximoId);
+        servidor.reservar(cliente);
+        contrato.registrar(proximoId);
         proximoId++;
         contratos.add(contrato);
         return contrato;
+    }
+
+    public void confirmarPagamento(ContratoFrete contrato) throws FreteException {
+        if (!contrato.estaPendente()) {
+            throw new FreteException("O contrato " + contrato.getId() + " não está aguardando pagamento.");
+        }
+        contrato.ativar();
+        contrato.getServidor().confirmarFrete();
+    }
+
+    public void cancelar(ContratoFrete contrato) throws FreteException {
+        if (!contrato.estaPendente()) {
+            throw new FreteException("Só é possível cancelar um contrato aguardando pagamento.");
+        }
+        contrato.cancelar();
+        contrato.getServidor().liberar();
     }
 
     public void encerrar(ContratoFrete contrato) throws FreteException {
@@ -59,11 +77,13 @@ public class GerenciadorFretes {
         return resultado;
     }
 
-    // Soma de todos os contratos que chegaram a ser fechados (ativos e encerrados)
+    // Soma dos contratos pagos (ativos e encerrados); pendentes e cancelados não entram
     public double calcularFaturamento() {
         double total = 0;
         for (ContratoFrete contrato : contratos) {
-            total += contrato.getValorTotal();
+            if (contrato.foiPago()) {
+                total += contrato.getValorTotal();
+            }
         }
         return total;
     }

@@ -15,6 +15,7 @@ public class ContratoFrete {
     private final Servidor servidor;
     private final LocalDate dataInicio;
     private final int dias;
+    private final double valorDiaria; // congelado na criação: mudar a diária depois não altera contratos já feitos
     private StatusContrato status;
 
     // Só o GerenciadorFretes (mesmo pacote) cria contratos
@@ -23,15 +24,33 @@ public class ContratoFrete {
         this.servidor = servidor;
         this.dataInicio = dataInicio;
         this.dias = dias;
+        this.valorDiaria = servidor.getValorDiaria();
         this.status = StatusContrato.ORCAMENTO;
     }
 
-    void ativar(int id) {
+    // ORCAMENTO -> PENDENTE: o cliente confirmou, falta pagar
+    void registrar(int id) {
         if (status != StatusContrato.ORCAMENTO) {
-            throw new IllegalStateException("Só um orçamento pode ser ativado.");
+            throw new IllegalStateException("Só um orçamento pode ser registrado.");
         }
         this.id = id;
+        this.status = StatusContrato.PENDENTE;
+    }
+
+    // PENDENTE -> ATIVO: pagamento aprovado
+    void ativar() {
+        if (status != StatusContrato.PENDENTE) {
+            throw new IllegalStateException("Só um contrato pendente pode ser ativado.");
+        }
         this.status = StatusContrato.ATIVO;
+    }
+
+    // PENDENTE -> CANCELADO: pagamento não realizado
+    void cancelar() {
+        if (status != StatusContrato.PENDENTE) {
+            throw new IllegalStateException("Só um contrato pendente pode ser cancelado.");
+        }
+        this.status = StatusContrato.CANCELADO;
     }
 
     void encerrar() {
@@ -42,7 +61,7 @@ public class ContratoFrete {
     }
 
     public double getValorBruto() {
-        return servidor.calcularValorFretacao(dias);
+        return valorDiaria * dias;
     }
 
     public double getDesconto() {
@@ -66,5 +85,9 @@ public class ContratoFrete {
     public LocalDate getDataInicio() { return dataInicio; }
     public int getDias() { return dias; }
     public StatusContrato getStatus() { return status; }
+    public double getValorDiaria() { return valorDiaria; }
     public boolean estaAtivo() { return status == StatusContrato.ATIVO; }
+    public boolean estaPendente() { return status == StatusContrato.PENDENTE; }
+    // Contratos que geraram receita (pagos)
+    public boolean foiPago() { return status == StatusContrato.ATIVO || status == StatusContrato.ENCERRADO; }
 }

@@ -2,7 +2,8 @@ package servidores;
 
 public enum StatusServidor {
     LIVRE,
-    FRETADO,
+    RESERVADO,  // frete confirmado pelo cliente, aguardando pagamento
+    FRETADO,    // frete pago
     OFFLINE,
     MANUTENCAO
 }
