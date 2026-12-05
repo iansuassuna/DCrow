@@ -7,15 +7,14 @@ public abstract class Servidor {
     protected double memoriaRAMGB = 0;
     protected String sistemaOperacional = null;
     protected double armazenamentoTotalGB = 0;
-    protected String status = null;
+    protected StatusServidor status = StatusServidor.LIVRE;
     protected double usoMemoriaRAM = 0;
     protected double usoCpu = 0;
     protected double usoArmazenamentoGB = 0;
-    protected boolean fretado = false;
     protected Cliente cliente = null;
     protected double valorDiaria = 0;
 
-    public Servidor(String modeloCpu, double usoArmazenamento, double usoMemoria, double usoCpu, double armazenamentoTotalGB, double usoMemoriaRAM, String status, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB) {
+    public Servidor(String modeloCpu, double usoArmazenamento, double usoMemoria, double usoCpu, double armazenamentoTotalGB, double usoMemoriaRAM, StatusServidor status, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB) {
         this.modeloCpu = modeloCpu;
         this.usoArmazenamentoGB = usoArmazenamento;
         this.usoCpu = usoCpu;
@@ -24,6 +23,28 @@ public abstract class Servidor {
         this.status = status;
         this.sistemaOperacional = sistemaOperacional;
         this.memoriaRAMGB = memoriaRAMGB;
+    }
+
+    // RN01: só pode ser fretado se estiver livre (nem fretado, nem offline, nem em manutenção)
+    public boolean estaDisponivel() {
+        return status == StatusServidor.LIVRE;
+    }
+
+    public void fretar(Cliente cliente) {
+        if (!estaDisponivel()) {
+            throw new IllegalStateException("Servidor indisponível para frete (status: " + status + ").");
+        }
+        this.cliente = cliente;
+        this.status = StatusServidor.FRETADO;
+    }
+
+    public void liberar() {
+        this.cliente = null;
+        this.status = StatusServidor.LIVRE;
+    }
+
+    public boolean estaFretadoPor(Cliente cliente) {
+        return this.cliente != null && this.cliente.equals(cliente);
     }
 
     public double calcularValorFretacao(int dias) {
@@ -62,11 +83,18 @@ public abstract class Servidor {
         this.armazenamentoTotalGB = armazenamentoTotalGB;
     }
 
-    public String getStatus() {
+    public StatusServidor getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
+    // Para OFFLINE/MANUTENCAO/LIVRE. Fretar passa obrigatoriamente por fretar(cliente).
+    public void setStatus(StatusServidor status) {
+        if (status == StatusServidor.FRETADO) {
+            throw new IllegalArgumentException("Use fretar(cliente) para fretar um servidor.");
+        }
+        if (status == StatusServidor.LIVRE) {
+            this.cliente = null;
+        }
         this.status = status;
     }
 
@@ -94,20 +122,8 @@ public abstract class Servidor {
         this.usoArmazenamentoGB = usoArmazenamentoGB;
     }
 
-    public boolean isFretado() {
-        return fretado;
-    }
-
-    public void setFretado(boolean fretado) {
-        this.fretado = fretado;
-    }
-
     public Cliente getCliente() {
         return cliente;
-    }
-
-    public void setCliente(Cliente cliente) {
-        this.cliente = cliente;
     }
 
     public double getValorDiaria() {

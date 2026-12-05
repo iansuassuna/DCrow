@@ -7,9 +7,26 @@ import usuarios.PessoaFisica;
 import usuarios.Usuario;
 import servidores.*;
 
+import java.util.List;
 import java.util.Scanner;
 
 public class Sistema {
+
+    private static void imprimirServidores(String titulo, List<Servidor> servidores) {
+        if (servidores.isEmpty()) {
+            System.out.println("Nenhum servidor encontrado.");
+            return;
+        }
+        System.out.println(titulo);
+        for (Servidor servidor : servidores) {
+            System.out.println("- " + servidor.getClass().getSimpleName()
+                    + " | CPU: " + servidor.getModeloCpu()
+                    + " | RAM: " + servidor.getMemoriaRAMGB() + "GB"
+                    + " | SO: " + servidor.getSistemaOperacional()
+                    + " | Status: " + servidor.getStatus()
+                    + " | Diária: R$ " + servidor.getValorDiaria());
+        }
+    }
 
 
     public static void main(String[] args) {
@@ -21,9 +38,9 @@ public class Sistema {
 
         gerenciadorUsuarios.adicionarUsuario(new PessoaFisica("1", "João", "joao@exemplo.com", "123", "123.456.789-00"));
         gerenciadorUsuarios.adicionarUsuario(new Gestor("2", "Maria", "maria@dcrow.com", "admin", "Administrador"));
-        gerenciadorServidores.criarServidorDedicado("Intel Xeon E5-2670", 50, 16, 20, 1000, 8, "Ativo", "Linux", 1000, 16);
-        gerenciadorServidores.criarServidorGPU("AMD Ryzen 9 5900X", 100, 32, 30, 2000, 16, "Ativo", "Windows", 2000, 32, 2, "NVIDIA RTX 3090", 24, 10496, 350);
-        gerenciadorServidores.criarServidorStorage("Intel Core i9-10900K", 200, 64, 40, 4000, 32, "Ativo", "Linux", 4000, 64, 4, "SSD", "RAID 10", 100000, 2000);
+        gerenciadorServidores.criarServidorDedicado("Intel Xeon E5-2670", 50, 16, 20, 1000, 8, StatusServidor.LIVRE, "Linux", 1000, 16);
+        gerenciadorServidores.criarServidorGPU("AMD Ryzen 9 5900X", 100, 32, 30, 2000, 16, StatusServidor.LIVRE, "Windows", 2000, 32, 2, "NVIDIA RTX 3090", 24, 10496, 350);
+        gerenciadorServidores.criarServidorStorage("Intel Core i9-10900K", 200, 64, 40, 4000, 32, StatusServidor.LIVRE, "Linux", 4000, 64, 4, "SSD", "RAID 10", 100000, 2000);
 
         Scanner sc = new Scanner(System.in);
         System.out.println("Digite e-mail: ");
@@ -53,18 +70,10 @@ public class Sistema {
             int opcao = sc.nextInt();
             switch (opcao) {
                 case 1:
-                    if(cliente.getServidoresFretados().isEmpty()) {
-                        System.out.println("Nenhum servidor fretado.");
-                        break;
-                    } else {
-                        System.out.println("Servidores fretados:");
-                    }
-                    for(Servidor servidor : cliente.getServidoresFretados()) {
-                        System.out.println("Modelo CPU: " + servidor.getModeloCpu() + ", Memória RAM: " + servidor.getMemoriaRAMGB() + "GB, Sistema Operacional: " + servidor.getSistemaOperacional());
-                    }
+                    imprimirServidores("Servidores fretados:", gerenciadorServidores.listarFretadosPor(cliente));
                     break;
                 case 2:
-                    // Listar servidores disponíveis
+                    imprimirServidores("Servidores disponíveis:", gerenciadorServidores.listarDisponiveis());
                     break;
                 case 3:
                     // Fretar Máquina
