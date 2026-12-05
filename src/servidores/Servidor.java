@@ -1,28 +1,33 @@
 package servidores;
 
+import clientes.Cliente;
+
 public abstract class Servidor {
     protected String modeloCpu = null;
     protected double memoriaRAMGB = 0;
-    protected double armazenamentoGB = 0;
     protected String sistemaOperacional = null;
     protected double armazenamentoTotalGB = 0;
     protected String status = null;
     protected double usoMemoriaRAM = 0;
     protected double usoCpu = 0;
-    protected double usoMemoria = 0;
-    protected double usoArmazenamento = 0;
+    protected double usoArmazenamentoGB = 0;
+    protected boolean fretado = false;
+    protected Cliente cliente = null;
+    protected double valorDiaria = 0;
 
     public Servidor(String modeloCpu, double usoArmazenamento, double usoMemoria, double usoCpu, double armazenamentoTotalGB, double usoMemoriaRAM, String status, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB) {
         this.modeloCpu = modeloCpu;
-        this.usoArmazenamento = usoArmazenamento;
-        this.usoMemoria = usoMemoria;
+        this.usoArmazenamentoGB = usoArmazenamento;
         this.usoCpu = usoCpu;
         this.armazenamentoTotalGB = armazenamentoTotalGB;
         this.usoMemoriaRAM = usoMemoriaRAM;
         this.status = status;
         this.sistemaOperacional = sistemaOperacional;
-        this.armazenamentoGB = armazenamentoGB;
         this.memoriaRAMGB = memoriaRAMGB;
+    }
+
+    public double calcularValorFretacao(int dias) {
+        return valorDiaria * dias;
     }
 
     public String getModeloCpu() {
@@ -41,20 +46,20 @@ public abstract class Servidor {
         this.memoriaRAMGB = memoriaRAMGB;
     }
 
-    public double getArmazenamentoGB() {
-        return armazenamentoGB;
-    }
-
-    public void setArmazenamentoGB(double armazenamentoGB) {
-        this.armazenamentoGB = armazenamentoGB;
-    }
-
     public String getSistemaOperacional() {
         return sistemaOperacional;
     }
 
     public void setSistemaOperacional(String sistemaOperacional) {
         this.sistemaOperacional = sistemaOperacional;
+    }
+
+    public double getArmazenamentoTotalGB() {
+        return armazenamentoTotalGB;
+    }
+
+    public void setArmazenamentoTotalGB(double armazenamentoTotalGB) {
+        this.armazenamentoTotalGB = armazenamentoTotalGB;
     }
 
     public String getStatus() {
@@ -73,14 +78,6 @@ public abstract class Servidor {
         this.usoMemoriaRAM = usoMemoriaRAM;
     }
 
-    public double getArmazenamentoTotalGB() {
-        return armazenamentoTotalGB;
-    }
-
-    public void setArmazenamentoTotalGB(double armazenamentoTotalGB) {
-        this.armazenamentoTotalGB = armazenamentoTotalGB;
-    }
-
     public double getUsoCpu() {
         return usoCpu;
     }
@@ -89,19 +86,35 @@ public abstract class Servidor {
         this.usoCpu = usoCpu;
     }
 
-    public double getUsoMemoria() {
-        return usoMemoria;
+    public double getUsoArmazenamentoGB() {
+        return usoArmazenamentoGB;
     }
 
-    public void setUsoMemoria(double usoMemoria) {
-        this.usoMemoria = usoMemoria;
+    public void setUsoArmazenamentoGB(double usoArmazenamentoGB) {
+        this.usoArmazenamentoGB = usoArmazenamentoGB;
     }
 
-    public double getUsoArmazenamento() {
-        return usoArmazenamento;
+    public boolean isFretado() {
+        return fretado;
     }
 
-    public void setUsoArmazenamento(double usoArmazenamento) {
-        this.usoArmazenamento = usoArmazenamento;
+    public void setFretado(boolean fretado) {
+        this.fretado = fretado;
+    }
+
+    public Cliente getCliente() {
+        return cliente;
+    }
+
+    public void setCliente(Cliente cliente) {
+        this.cliente = cliente;
+    }
+
+    public double getValorDiaria() {
+        return valorDiaria;
+    }
+
+    public void setValorDiaria(double valorDiaria) {
+        this.valorDiaria = valorDiaria;
     }
 }
