@@ -1,4 +1,4 @@
-package clientes;
+package usuarios;
 
 public class ContratoFrete {
     private String id;

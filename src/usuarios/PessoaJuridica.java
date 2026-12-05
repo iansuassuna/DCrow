@@ -1,8 +1,6 @@
-package clientes;
+package usuarios;
 
-import clientes.Cliente;
-
-public class PessoaJuridica extends Usuario implements Cliente {
+public class PessoaJuridica extends Cliente {
     protected String cnpj;
 
     public PessoaJuridica(String id, String nome, String email, String senha, String cnpj){

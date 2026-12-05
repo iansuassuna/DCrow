@@ -1,6 +1,6 @@
 package servidores;
 
-import clientes.Cliente;
+import usuarios.Cliente;
 
 public abstract class Servidor {
     protected String modeloCpu = null;

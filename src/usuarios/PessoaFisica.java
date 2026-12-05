@@ -1,11 +1,6 @@
-package clientes;
-import clientes.Cliente;
-import servidores.GerenciadorServidores;
-import servidores.Servidor;
+package usuarios;
 
-import java.util.List;
-
-public class PessoaFisica extends Usuario implements Cliente{
+public class PessoaFisica extends Cliente {
     private String cpf;
 
     public PessoaFisica(String id, String nome, String email, String senha, String cpf){
@@ -13,10 +8,12 @@ public class PessoaFisica extends Usuario implements Cliente{
         this.cpf = cpf;
     }
 
+    @Override
     public String getDocumentoFiscal() {
         return this.cpf;
     }
 
+    @Override
     public String getTipoDocumento() {
         return "CPF";
     }

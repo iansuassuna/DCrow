@@ -1,13 +1,9 @@
-package clientes;
-
-import servidores.GerenciadorServidores;
+package usuarios;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class GerenciadorUsuarios {
-
-    private GerenciadorServidores servidoresFretados;
 
     private List<Usuario> usuarios;
 
@@ -34,11 +30,6 @@ public class GerenciadorUsuarios {
             }
         }
         return null; // Retorna null se o usuário não for encontrado
-    }
-
-    public boolean autenticarUsuario(String email, String senha) {
-        Usuario usuario = buscarUsuarioPorEmail(email);
-        return usuario != null && usuario.getSenha().equals(senha);
     }
 
 }
