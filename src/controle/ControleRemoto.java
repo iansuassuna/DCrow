@@ -1,5 +1,11 @@
 package controle;
 
+import chamados.Chamado;
+import chamados.ChamadoException;
+import chamados.GerenciadorChamados;
+import fretes.ContratoFrete;
+import fretes.FreteException;
+import fretes.GerenciadorFretes;
 import monitoramento.MonitorServidores;
 import servidores.EstadoOperacional;
 import servidores.GerenciadorServidores;
@@ -13,11 +19,16 @@ import java.util.List;
 
 public class ControleRemoto {
     private final GerenciadorServidores gerenciadorServidores;
+    private final GerenciadorFretes gerenciadorFretes;
+    private final GerenciadorChamados gerenciadorChamados;
     private final List<ComandoExecutado> comandos;
     private int proximoId;
 
-    public ControleRemoto(GerenciadorServidores gerenciadorServidores) {
+    public ControleRemoto(GerenciadorServidores gerenciadorServidores, GerenciadorFretes gerenciadorFretes,
+                          GerenciadorChamados gerenciadorChamados) {
         this.gerenciadorServidores = gerenciadorServidores;
+        this.gerenciadorFretes = gerenciadorFretes;
+        this.gerenciadorChamados = gerenciadorChamados;
         this.comandos = new ArrayList<>();
         this.proximoId = 1;
     }
@@ -57,10 +68,7 @@ public class ControleRemoto {
     }
 
     public void verificarSePodeFormatar(Servidor servidor) throws ControleRemotoException {
-        if (precisaDeAutorizacaoDoCliente(servidor)) {
-            throw new ControleRemotoException("RN02: o servidor está fretado para " + servidor.getCliente().getNome()
-                    + " e não há chamado do cliente autorizando a formatação.");
-        }
+        verificarRN02(servidor, "a formatação");
         if (servidor.getEstado() == EstadoOperacional.DESLIGADO) {
             throw new ControleRemotoException("Ligue o servidor ou coloque-o em manutenção para formatar.");
         }
@@ -71,9 +79,16 @@ public class ControleRemoto {
         if (novoSistemaOperacional == null || novoSistemaOperacional.trim().isEmpty()) {
             throw new ControleRemotoException("Informe o sistema operacional a instalar.");
         }
+        Chamado chamado = gerenciadorChamados.buscarChamadoAutorizando(servidor);
         String anterior = servidor.getSistemaOperacional();
         servidor.formatar(novoSistemaOperacional.trim());
-        registrar(servidor, ComandoRemoto.FORMATAR, operador, anterior + " -> " + servidor.getSistemaOperacional());
+        String detalhe = anterior + " -> " + servidor.getSistemaOperacional();
+        if (chamado != null) {
+            detalhe += " | autorizado pelo chamado " + chamado.getId();
+            avisarNoChamado(chamado, operador, "Servidor formatado pelo controle remoto (" + anterior + " -> "
+                    + servidor.getSistemaOperacional() + ").");
+        }
+        registrar(servidor, ComandoRemoto.FORMATAR, operador, detalhe);
     }
 
     public void colocarEmManutencao(Servidor servidor, Gestor operador) throws ControleRemotoException {
@@ -92,11 +107,9 @@ public class ControleRemoto {
         registrar(servidor, ComandoRemoto.SAIR_DA_MANUTENCAO, operador, null);
     }
 
+    // Com a autorização do cliente (RN02), o contrato da máquina removida é encerrado.
     public void removerServidor(Servidor servidor, Gestor operador) throws ControleRemotoException {
-        if (precisaDeAutorizacaoDoCliente(servidor)) {
-            throw new ControleRemotoException("RN02: o servidor está fretado para " + servidor.getCliente().getNome()
-                    + " e não há chamado do cliente autorizando a remoção.");
-        }
+        verificarRN02(servidor, "a remoção");
         if (servidor.estaLigado()) {
             throw new ControleRemotoException("Desligue o servidor ou coloque-o em manutenção antes de removê-lo.");
         }
@@ -104,18 +117,45 @@ public class ControleRemoto {
         if (servidor.getRack() != null) {
             detalhe = "estava no rack " + servidor.getRack().getNome();
         }
+        Chamado chamado = gerenciadorChamados.buscarChamadoAutorizando(servidor);
+        if (chamado != null) {
+            ContratoFrete contrato = gerenciadorFretes.buscarContratoAtivo(servidor);
+            try {
+                gerenciadorFretes.encerrar(contrato);
+            } catch (FreteException fe) {
+                throw new IllegalStateException("Servidor fretado sem contrato ativo.", fe);
+            }
+            detalhe += " | autorizado pelo chamado " + chamado.getId() + " | contrato " + contrato.getId() + " encerrado";
+            avisarNoChamado(chamado, operador, "Servidor removido do data center. O contrato " + contrato.getId()
+                    + " foi encerrado.");
+        }
         gerenciadorServidores.removerServidor(servidor);
         registrar(servidor, ComandoRemoto.REMOVER, operador, detalhe);
     }
 
-    // RN02: remover ou formatar um servidor do cliente exige um chamado autorizando.
+    // RN02: remover ou formatar um servidor do cliente exige um chamado aberto por ele autorizando.
     public boolean precisaDeAutorizacaoDoCliente(Servidor servidor) {
-        return servidor.getStatus() != StatusServidor.LIVRE && !temChamadoAutorizando(servidor);
+        return servidor.getStatus() != StatusServidor.LIVRE && !gerenciadorChamados.temChamadoAutorizando(servidor);
     }
 
-    // Os chamados (RF04) ainda não existem; até lá, nenhum servidor fretado tem autorização.
-    private boolean temChamadoAutorizando(Servidor servidor) {
-        return false;
+    private void verificarRN02(Servidor servidor, String acao) throws ControleRemotoException {
+        if (!precisaDeAutorizacaoDoCliente(servidor)) {
+            return;
+        }
+        if (servidor.getStatus() == StatusServidor.RESERVADO) {
+            throw new ControleRemotoException("RN02: o servidor está reservado para " + servidor.getCliente().getNome()
+                    + ", aguardando pagamento. Espere o pagamento ou o cancelamento do contrato.");
+        }
+        throw new ControleRemotoException("RN02: o servidor está fretado para " + servidor.getCliente().getNome()
+                + " e não há chamado aberto pelo cliente autorizando " + acao + ".");
+    }
+
+    private void avisarNoChamado(Chamado chamado, Gestor operador, String texto) {
+        try {
+            gerenciadorChamados.responder(chamado, operador, texto);
+        } catch (ChamadoException ce) {
+            throw new IllegalStateException("O chamado que autorizou a ação deveria estar aberto.", ce);
+        }
     }
 
     public List<ComandoExecutado> listarPor(Servidor servidor) {

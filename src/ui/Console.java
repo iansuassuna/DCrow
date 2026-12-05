@@ -1,5 +1,7 @@
 package ui;
 
+import chamados.Chamado;
+import chamados.Mensagem;
 import servidores.Servidor;
 
 import java.time.LocalDate;
@@ -11,6 +13,7 @@ import java.util.Scanner;
 public class Console {
     public static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/uuuu")
             .withResolverStyle(ResolverStyle.STRICT);
+    public static final DateTimeFormatter FORMATO_DATA_HORA = DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm");
 
     public static int lerInteiro(Scanner sc, String mensagem) {
         System.out.print(mensagem);
@@ -69,6 +72,32 @@ public class Console {
         return String.format("CPU %5.1f%% | RAM %5.1f%% | Disco %5.1f%% | %5.1f °C",
                 servidor.getUsoCpu(), servidor.getPercentualMemoriaRAM(),
                 servidor.getPercentualArmazenamento(), servidor.getTemperatura());
+    }
+
+    public static String descreverChamado(Chamado chamado) {
+        String linha = "Chamado " + chamado.getId() + " | " + chamado.getStatus() + " | " + chamado.getTipo()
+                + " | Servidor #" + chamado.getServidor().getId() + " | " + chamado.getAssunto();
+        if (chamado.autorizaManutencao()) {
+            linha += " | autoriza formatar/remover";
+        }
+        return linha;
+    }
+
+    public static void imprimirConversa(Chamado chamado) {
+        System.out.println(descreverChamado(chamado));
+        System.out.println("Aberto por " + chamado.getCliente().getNome() + " em "
+                + chamado.getDataAbertura().format(FORMATO_DATA_HORA));
+        for (Mensagem mensagem : chamado.getMensagens()) {
+            String papel = "Gestor";
+            if (mensagem.foiEnviadaPeloCliente()) {
+                papel = "Cliente";
+            }
+            System.out.println("  [" + mensagem.getDataHora().format(FORMATO_DATA_HORA) + "] "
+                    + mensagem.getAutor().getNome() + " (" + papel + "): " + mensagem.getTexto());
+        }
+        if (!chamado.estaAberto()) {
+            System.out.println("Resolvido em " + chamado.getDataResolucao().format(FORMATO_DATA_HORA) + ".");
+        }
     }
 
     public static String descreverServidor(Servidor servidor) {

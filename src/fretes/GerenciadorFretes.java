@@ -67,6 +67,15 @@ public class GerenciadorFretes {
         return resultado;
     }
 
+    public ContratoFrete buscarContratoAtivo(Servidor servidor) {
+        for (ContratoFrete contrato : contratos) {
+            if (contrato.estaAtivo() && contrato.getServidor().equals(servidor)) {
+                return contrato;
+            }
+        }
+        return null;
+    }
+
     public List<ContratoFrete> listarContratosAtivos() {
         List<ContratoFrete> resultado = new ArrayList<>();
         for (ContratoFrete contrato : contratos) {

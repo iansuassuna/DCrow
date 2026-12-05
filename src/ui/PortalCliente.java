@@ -1,6 +1,10 @@
 package ui;
 
 import autenticacao.Autenticador;
+import chamados.Chamado;
+import chamados.ChamadoException;
+import chamados.GerenciadorChamados;
+import chamados.TipoChamado;
 import fretes.ContratoFrete;
 import fretes.FreteException;
 import fretes.GerenciadorFretes;
@@ -25,17 +29,20 @@ public class PortalCliente {
     private final GerenciadorServidores gerenciadorServidores;
     private final GerenciadorFretes gerenciadorFretes;
     private final GerenciadorPagamentos gerenciadorPagamentos;
+    private final GerenciadorChamados gerenciadorChamados;
     private final MonitorServidores monitor;
     private final Autenticador autenticador;
 
     public PortalCliente(Scanner sc, Cliente cliente, GerenciadorServidores gerenciadorServidores,
                          GerenciadorFretes gerenciadorFretes, GerenciadorPagamentos gerenciadorPagamentos,
-                         MonitorServidores monitor, Autenticador autenticador) {
+                         GerenciadorChamados gerenciadorChamados, MonitorServidores monitor,
+                         Autenticador autenticador) {
         this.sc = sc;
         this.cliente = cliente;
         this.gerenciadorServidores = gerenciadorServidores;
         this.gerenciadorFretes = gerenciadorFretes;
         this.gerenciadorPagamentos = gerenciadorPagamentos;
+        this.gerenciadorChamados = gerenciadorChamados;
         this.monitor = monitor;
         this.autenticador = autenticador;
     }
@@ -48,7 +55,12 @@ public class PortalCliente {
             if (expirados > 0) {
                 System.out.println(expirados + " cobrança(s) vencida(s): contrato(s) cancelado(s) e servidor(es) liberado(s).");
             }
-            System.out.print("1- Listar Servidores Fretados\n2- Listar Servidores Disponíveis\n3- Fretar Máquina\n4- Meus Contratos\n5- Sair\n");
+            int respostas = gerenciadorChamados.contarAguardandoCliente(cliente);
+            if (respostas > 0) {
+                System.out.println("[!] " + respostas + " chamado(s) com resposta do suporte (opção 5).");
+            }
+            System.out.print("1- Listar Servidores Fretados\n2- Listar Servidores Disponíveis\n3- Fretar Máquina\n4- Meus Contratos\n"
+                    + "5- Suporte (chamados)\n6- Sair\n");
             int opcao = Console.lerInteiro(sc, "Escolha uma opção: ");
             switch (opcao) {
                 case 1:
@@ -64,6 +76,9 @@ public class PortalCliente {
                     gerenciarContratos();
                     break;
                 case 5:
+                    atenderSuporte();
+                    break;
+                case 6:
                     autenticador.logout();
                     rodando = false;
                     break;
@@ -292,6 +307,90 @@ public class PortalCliente {
             } catch (PagamentoException pe) {
                 System.out.println("Não foi possível cancelar: " + pe.getMessage());
             }
+        }
+    }
+
+    private void atenderSuporte() {
+        int opcao = Console.lerInteiro(sc, "1- Abrir chamado\n2- Meus chamados\n0- Voltar\nEscolha: ");
+        try {
+            if (opcao == 1) {
+                abrirChamado();
+            } else if (opcao == 2) {
+                acompanharChamados();
+            }
+        } catch (ChamadoException ce) {
+            System.out.println("Não foi possível: " + ce.getMessage());
+        }
+    }
+
+    private void abrirChamado() throws ChamadoException {
+        List<Servidor> fretados = gerenciadorServidores.listarFretadosPor(cliente);
+        if (fretados.isEmpty()) {
+            System.out.println("Os chamados são abertos para máquinas fretadas, e você não tem nenhuma.");
+            return;
+        }
+        System.out.println("Suas máquinas:");
+        for (int i = 0; i < fretados.size(); i++) {
+            System.out.println((i + 1) + "- " + Console.descreverServidor(fretados.get(i)) + " | " + fretados.get(i).getEstado());
+        }
+        int escolha = Console.lerInteiro(sc, "Máquina do chamado (0 para voltar): ");
+        if (escolha < 1 || escolha > fretados.size()) {
+            return;
+        }
+        Servidor servidor = fretados.get(escolha - 1);
+
+        TipoChamado[] tipos = TipoChamado.values();
+        for (int i = 0; i < tipos.length; i++) {
+            System.out.println((i + 1) + "- " + tipos[i]);
+        }
+        int tipo = Console.lerInteiro(sc, "Tipo: ");
+        if (tipo < 1 || tipo > tipos.length) {
+            System.out.println("Tipo inválido.");
+            return;
+        }
+        String assunto = Console.lerTexto(sc, "Assunto: ");
+        String descricao = Console.lerTexto(sc, "Descreva o problema: ");
+        System.out.println("RN02: sem a sua autorização o data center não pode formatar nem remover esta máquina.");
+        boolean autoriza = Console.confirmar(sc, "Autorizar formatação ou remoção, se for necessário?");
+
+        Chamado chamado = gerenciadorChamados.abrir(cliente, servidor, tipos[tipo - 1], assunto, descricao, autoriza);
+        System.out.println("Chamado " + chamado.getId() + " aberto. Acompanhe as respostas em \"Meus chamados\".");
+    }
+
+    private void acompanharChamados() throws ChamadoException {
+        List<Chamado> chamados = gerenciadorChamados.listarPor(cliente);
+        if (chamados.isEmpty()) {
+            System.out.println("Você ainda não abriu chamados.");
+            return;
+        }
+        for (Chamado chamado : chamados) {
+            String linha = Console.descreverChamado(chamado);
+            if (chamado.estaAguardandoCliente()) {
+                linha += " [nova resposta]";
+            }
+            System.out.println(linha);
+        }
+        int id = Console.lerInteiro(sc, "Id do chamado (0 para voltar): ");
+        Chamado chamado = gerenciadorChamados.buscarPorId(id);
+        if (chamado == null || !chamado.getCliente().equals(cliente)) {
+            return;
+        }
+        Console.imprimirConversa(chamado);
+        if (!chamado.estaAberto()) {
+            return;
+        }
+
+        String textoAutorizacao = "Autorizar formatação/remoção";
+        if (chamado.autorizaManutencao()) {
+            textoAutorizacao = "Revogar a autorização de formatação/remoção";
+        }
+        int acao = Console.lerInteiro(sc, "1- Responder\n2- " + textoAutorizacao + "\n0- Voltar\nEscolha: ");
+        if (acao == 1) {
+            gerenciadorChamados.responder(chamado, cliente, Console.lerTexto(sc, "Mensagem: "));
+            System.out.println("Mensagem enviada.");
+        } else if (acao == 2) {
+            gerenciadorChamados.alterarAutorizacao(chamado, cliente, !chamado.autorizaManutencao());
+            System.out.println("Autorização atualizada.");
         }
     }
 }

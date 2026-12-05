@@ -1,6 +1,9 @@
 package ui;
 
 import autenticacao.Autenticador;
+import chamados.Chamado;
+import chamados.ChamadoException;
+import chamados.GerenciadorChamados;
 import controle.ControleRemoto;
 import controle.ControleRemotoException;
 import fretes.GerenciadorFretes;
@@ -49,13 +52,15 @@ public class PainelGestor {
     private final MonitorServidores monitor;
     private final ControleRemoto controleRemoto;
     private final GeradorRelatorios geradorRelatorios;
+    private final GerenciadorChamados gerenciadorChamados;
     private final Autenticador autenticador;
 
     public PainelGestor(Scanner sc, Gestor gestor, GerenciadorServidores gerenciadorServidores,
                         GerenciadorUsuarios gerenciadorUsuarios, GerenciadorFretes gerenciadorFretes,
                         GerenciadorPagamentos gerenciadorPagamentos, GerenciadorAlertas gerenciadorAlertas,
                         MonitorServidores monitor, ControleRemoto controleRemoto,
-                        GeradorRelatorios geradorRelatorios, Autenticador autenticador) {
+                        GeradorRelatorios geradorRelatorios, GerenciadorChamados gerenciadorChamados,
+                        Autenticador autenticador) {
         this.sc = sc;
         this.gestor = gestor;
         this.gerenciadorServidores = gerenciadorServidores;
@@ -66,6 +71,7 @@ public class PainelGestor {
         this.monitor = monitor;
         this.controleRemoto = controleRemoto;
         this.geradorRelatorios = geradorRelatorios;
+        this.gerenciadorChamados = gerenciadorChamados;
         this.autenticador = autenticador;
     }
 
@@ -99,7 +105,7 @@ public class PainelGestor {
                     emitirRelatorios();
                     break;
                 case 7:
-                    emDesenvolvimento("RF04");
+                    atenderChamados();
                     break;
                 case 0:
                     autenticador.logout();
@@ -135,6 +141,8 @@ public class PainelGestor {
             linhaAlertas += " (" + criticos + " CRÍTICO(S) — veja a opção 2)";
         }
         System.out.println(linhaAlertas);
+        System.out.println("Chamados abertos: " + gerenciadorChamados.listarAbertos().size()
+                + " (" + gerenciadorChamados.contarAguardandoGestor() + " aguardando resposta)");
         System.out.println();
     }
 
@@ -678,6 +686,49 @@ public class PainelGestor {
         }
         System.out.println("Total: " + relatorio.getAlertas().size() + " erro(s) crítico(s) em "
                 + relatorio.getServidores().size() + " máquina(s).");
+    }
+
+    private void atenderChamados() {
+        List<Chamado> lista = gerenciadorChamados.listarAbertos();
+        int opcao = Console.lerInteiro(sc, "1- Chamados abertos\n2- Todos os chamados\n0- Voltar\nEscolha: ");
+        if (opcao == 2) {
+            lista = gerenciadorChamados.getChamados();
+        } else if (opcao != 1) {
+            return;
+        }
+        if (lista.isEmpty()) {
+            System.out.println("Nenhum chamado.");
+            return;
+        }
+        for (Chamado chamado : lista) {
+            String linha = Console.descreverChamado(chamado) + " | " + chamado.getCliente().getNome();
+            if (chamado.estaAguardandoGestor()) {
+                linha += " [aguardando resposta]";
+            }
+            System.out.println(linha);
+        }
+
+        int id = Console.lerInteiro(sc, "Id do chamado (0 para voltar): ");
+        Chamado chamado = gerenciadorChamados.buscarPorId(id);
+        if (chamado == null) {
+            return;
+        }
+        Console.imprimirConversa(chamado);
+        if (!chamado.estaAberto()) {
+            return;
+        }
+        int acao = Console.lerInteiro(sc, "1- Responder\n2- Resolver chamado\n0- Voltar\nEscolha: ");
+        try {
+            if (acao == 1) {
+                gerenciadorChamados.responder(chamado, gestor, Console.lerTexto(sc, "Mensagem: "));
+                System.out.println("Resposta enviada.");
+            } else if (acao == 2) {
+                gerenciadorChamados.resolver(chamado, gestor, Console.lerTexto(sc, "Mensagem final ao cliente: "));
+                System.out.println("Chamado " + chamado.getId() + " resolvido.");
+            }
+        } catch (ChamadoException ce) {
+            System.out.println("Não foi possível: " + ce.getMessage());
+        }
     }
 
     private void emDesenvolvimento(String requisito) {
