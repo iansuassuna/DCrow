@@ -131,6 +131,9 @@ public abstract class Servidor {
     }
 
     public void setValorDiaria(double valorDiaria) {
+        if (valorDiaria < 0) {
+            throw new IllegalArgumentException("O valor da diária não pode ser negativo.");
+        }
         this.valorDiaria = valorDiaria;
     }
 }
