@@ -7,6 +7,9 @@ import monitoramento.MonitorServidores;
 import pagamentos.GerenciadorPagamentos;
 import servidores.EstadoOperacional;
 import servidores.GerenciadorServidores;
+import servidores.InventarioException;
+import servidores.Rack;
+import servidores.Servidor;
 import ui.PainelGestor;
 import ui.PortalCliente;
 import usuarios.Cliente;
@@ -26,16 +29,28 @@ public class Sistema {
         GerenciadorPagamentos gerenciadorPagamentos = new GerenciadorPagamentos(gerenciadorFretes);
         GerenciadorAlertas gerenciadorAlertas = new GerenciadorAlertas();
         MonitorServidores monitor = new MonitorServidores(gerenciadorServidores, gerenciadorAlertas);
-        ControleRemoto controleRemoto = new ControleRemoto();
+        ControleRemoto controleRemoto = new ControleRemoto(gerenciadorServidores);
         Autenticador autenticador = new Autenticador(gerenciadorUsuarios);
 
         PessoaFisica joao = new PessoaFisica("1", "João", "joao@exemplo.com", "123", "123.456.789-00");
         joao.creditar(2000);
         gerenciadorUsuarios.adicionarUsuario(joao);
         gerenciadorUsuarios.adicionarUsuario(new Gestor("2", "Maria", "maria@dcrow.com", "admin", "Administrador"));
-        gerenciadorServidores.criarServidorDedicado("Intel Xeon E5-2670", 50, 16, 20, 1000, 8, EstadoOperacional.LIGADO, "Linux", 1000, 16).setValorDiaria(150);
-        gerenciadorServidores.criarServidorGPU("AMD Ryzen 9 5900X", 100, 32, 30, 2000, 16, EstadoOperacional.LIGADO, "Windows", 2000, 32, 2, "NVIDIA RTX 3090", 24, 10496, 350).setValorDiaria(500);
-        gerenciadorServidores.criarServidorStorage("Intel Core i9-10900K", 200, 64, 40, 4000, 32, EstadoOperacional.LIGADO, "Linux", 4000, 64, 4, "SSD", "RAID 10", 100000, 2000).setValorDiaria(200);
+        Servidor dedicado = gerenciadorServidores.criarServidorDedicado("Intel Xeon E5-2670", 50, 16, 20, 1000, 8, EstadoOperacional.LIGADO, "Linux", 1000, 16);
+        Servidor gpu = gerenciadorServidores.criarServidorGPU("AMD Ryzen 9 5900X", 100, 32, 30, 2000, 16, EstadoOperacional.LIGADO, "Windows", 2000, 32, 2, "NVIDIA RTX 3090", 24, 10496, 350);
+        Servidor storage = gerenciadorServidores.criarServidorStorage("Intel Core i9-10900K", 200, 64, 40, 4000, 32, EstadoOperacional.LIGADO, "Linux", 4000, 64, 4, "SSD", "RAID 10", 100000, 2000);
+        dedicado.setValorDiaria(150);
+        gpu.setValorDiaria(500);
+        storage.setValorDiaria(200);
+        try {
+            Rack rackA1 = gerenciadorServidores.criarRack("A1", "Sala 1", 4);
+            Rack rackB1 = gerenciadorServidores.criarRack("B1", "Sala 2", 2);
+            gerenciadorServidores.moverParaRack(dedicado, rackA1);
+            gerenciadorServidores.moverParaRack(gpu, rackA1);
+            gerenciadorServidores.moverParaRack(storage, rackB1);
+        } catch (InventarioException ie) {
+            System.out.println("Erro nos dados de exemplo: " + ie.getMessage());
+        }
 
         Scanner sc = new Scanner(System.in);
         System.out.println("Digite e-mail: ");

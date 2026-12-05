@@ -12,7 +12,12 @@ import monitoramento.RegistroHistorico;
 import pagamentos.GerenciadorPagamentos;
 import servidores.EstadoOperacional;
 import servidores.GerenciadorServidores;
+import servidores.InventarioException;
+import servidores.Rack;
 import servidores.Servidor;
+import servidores.ServidorDedicado;
+import servidores.ServidorGPU;
+import servidores.ServidorStorage;
 import servidores.StatusServidor;
 import usuarios.Gestor;
 import usuarios.GerenciadorUsuarios;
@@ -60,7 +65,7 @@ public class PainelGestor {
             int novosAlertas = monitor.executarCiclo();
             imprimirResumo();
             avisarNovosAlertas(novosAlertas);
-            System.out.print("1- Monitoramento\n2- Alertas e logs\n3- Controle remoto\n4- Cadastro de servidores\n"
+            System.out.print("1- Monitoramento\n2- Alertas e logs\n3- Controle remoto\n4- Servidores e racks\n"
                     + "5- Clientes, contratos e pagamentos\n6- Relatórios\n7- Chamados\n0- Sair\n");
             int opcao = Console.lerInteiro(sc, "Escolha uma opção: ");
             switch (opcao) {
@@ -74,7 +79,7 @@ public class PainelGestor {
                     controlarRemotamente();
                     break;
                 case 4:
-                    emDesenvolvimento("RF01");
+                    gerenciarInventario();
                     break;
                 case 5:
                     emDesenvolvimento("RF03");
@@ -101,7 +106,9 @@ public class PainelGestor {
         System.out.println("Servidores: " + gerenciadorServidores.getServidores().size()
                 + " | Livres " + gerenciadorServidores.listarPorStatus(StatusServidor.LIVRE).size()
                 + " | Reservados " + gerenciadorServidores.listarPorStatus(StatusServidor.RESERVADO).size()
-                + " | Fretados " + gerenciadorServidores.listarPorStatus(StatusServidor.FRETADO).size());
+                + " | Fretados " + gerenciadorServidores.listarPorStatus(StatusServidor.FRETADO).size()
+                + " | Racks: " + gerenciadorServidores.getRacks().size()
+                + " (" + gerenciadorServidores.contarVagasLivres() + " vagas livres)");
         System.out.println("Operação: Ligados " + gerenciadorServidores.listarPorEstado(EstadoOperacional.LIGADO).size()
                 + " | Desligados " + gerenciadorServidores.listarPorEstado(EstadoOperacional.DESLIGADO).size()
                 + " | Manutenção " + gerenciadorServidores.listarPorEstado(EstadoOperacional.MANUTENCAO).size()
@@ -317,6 +324,211 @@ public class PainelGestor {
                     + registro.getServidor().getId() + " " + registro.getServidor().getClass().getSimpleName()
                     + " | " + registro.getDescricao());
         }
+    }
+
+    private void gerenciarInventario() {
+        boolean noInventario = true;
+        while (noInventario) {
+            System.out.print("1- Listar por rack\n2- Cadastrar rack\n3- Cadastrar servidor\n4- Alterar diária\n"
+                    + "5- Mover servidor de rack\n6- Remover servidor\n7- Remover rack\n0- Voltar\n");
+            int opcao = Console.lerInteiro(sc, "Escolha: ");
+            try {
+                switch (opcao) {
+                    case 1:
+                        listarPorRack();
+                        break;
+                    case 2:
+                        cadastrarRack();
+                        break;
+                    case 3:
+                        cadastrarServidor();
+                        break;
+                    case 4:
+                        alterarDiaria();
+                        break;
+                    case 5:
+                        moverServidor();
+                        break;
+                    case 6:
+                        removerServidor();
+                        break;
+                    case 7:
+                        removerRack();
+                        break;
+                    case 0:
+                        noInventario = false;
+                        break;
+                    default:
+                        System.out.println("Opção inválida!");
+                }
+            } catch (InventarioException ie) {
+                System.out.println("Operação recusada: " + ie.getMessage());
+            } catch (ControleRemotoException cre) {
+                System.out.println("Operação recusada: " + cre.getMessage());
+            }
+        }
+    }
+
+    private void listarPorRack() {
+        for (Rack rack : gerenciadorServidores.getRacks()) {
+            System.out.println("Rack " + rack.getNome() + " (id " + rack.getId() + ", " + rack.getLocalizacao() + ") — "
+                    + rack.getServidores().size() + "/" + rack.getCapacidade() + " ocupado");
+            imprimirServidoresDoInventario(rack.getServidores());
+        }
+        List<Servidor> semRack = gerenciadorServidores.listarSemRack();
+        if (!semRack.isEmpty()) {
+            System.out.println("Sem rack:");
+            imprimirServidoresDoInventario(semRack);
+        }
+        if (gerenciadorServidores.getRacks().isEmpty() && semRack.isEmpty()) {
+            System.out.println("Nenhum rack ou servidor cadastrado.");
+        }
+    }
+
+    private void imprimirServidoresDoInventario(List<Servidor> servidores) {
+        if (servidores.isEmpty()) {
+            System.out.println("  (vazio)");
+        }
+        for (Servidor servidor : servidores) {
+            System.out.println("  " + Console.descreverServidor(servidor)
+                    + " | " + servidor.getEstado() + " | " + servidor.getStatus());
+        }
+    }
+
+    private void cadastrarRack() throws InventarioException {
+        String nome = Console.lerTexto(sc, "Nome do rack (ex.: A1): ");
+        String localizacao = Console.lerTexto(sc, "Localização (ex.: Sala 1): ");
+        int capacidade = Console.lerInteiro(sc, "Capacidade (quantidade de servidores): ");
+        Rack rack = gerenciadorServidores.criarRack(nome, localizacao, capacidade);
+        System.out.println("Rack " + rack.getNome() + " cadastrado com id " + rack.getId() + ".");
+    }
+
+    private Rack escolherRack(String mensagem) {
+        System.out.println("Racks:");
+        for (Rack rack : gerenciadorServidores.getRacks()) {
+            System.out.println("  id " + rack.getId() + " - " + rack.getNome() + " (" + rack.getLocalizacao()
+                    + ") | vagas livres: " + rack.getVagasLivres());
+        }
+        int id = Console.lerInteiro(sc, mensagem);
+        Rack rack = gerenciadorServidores.buscarRackPorId(id);
+        if (rack == null) {
+            System.out.println("Rack não encontrado.");
+        }
+        return rack;
+    }
+
+    private Servidor escolherServidor() {
+        int id = Console.lerInteiro(sc, "Id do servidor: ");
+        Servidor servidor = gerenciadorServidores.buscarPorId(id);
+        if (servidor == null) {
+            System.out.println("Servidor não encontrado.");
+        }
+        return servidor;
+    }
+
+    private void cadastrarServidor() throws InventarioException {
+        if (gerenciadorServidores.contarVagasLivres() == 0) {
+            System.out.println("Não há vaga em nenhum rack. Cadastre um rack antes.");
+            return;
+        }
+        int tipo = Console.lerInteiro(sc, "Tipo: 1- Dedicado  2- GPU  3- Storage: ");
+        if (tipo < 1 || tipo > 3) {
+            System.out.println("Tipo inválido.");
+            return;
+        }
+        String modeloCpu = Console.lerTexto(sc, "Modelo da CPU: ");
+        double memoriaRAMGB = Console.lerDecimal(sc, "Memória RAM (GB): ");
+        double armazenamentoGB = Console.lerDecimal(sc, "Armazenamento (GB): ");
+        String sistemaOperacional = Console.lerTexto(sc, "Sistema operacional: ");
+        double diaria = Console.lerDecimal(sc, "Valor da diária (R$): ");
+
+        Servidor servidor;
+        if (tipo == 1) {
+            servidor = new ServidorDedicado(modeloCpu, 0, 0, 0, armazenamentoGB, 0,
+                    EstadoOperacional.LIGADO, sistemaOperacional, armazenamentoGB, memoriaRAMGB);
+        } else if (tipo == 2) {
+            int quantidadeGPUs = Console.lerInteiro(sc, "Quantidade de GPUs: ");
+            String modeloGPU = Console.lerTexto(sc, "Modelo da GPU: ");
+            double memoriaVRAM = Console.lerDecimal(sc, "VRAM por GPU (GB): ");
+            int nucleosCUDA = Console.lerInteiro(sc, "Núcleos CUDA: ");
+            double potenciaMaxima = Console.lerDecimal(sc, "Potência máxima (W): ");
+            servidor = new ServidorGPU(modeloCpu, 0, 0, 0, armazenamentoGB, 0,
+                    EstadoOperacional.LIGADO, sistemaOperacional, armazenamentoGB, memoriaRAMGB,
+                    quantidadeGPUs, modeloGPU, memoriaVRAM, nucleosCUDA, potenciaMaxima);
+        } else {
+            int quantidadeDiscos = Console.lerInteiro(sc, "Quantidade de discos: ");
+            String tipoDisco = Console.lerTexto(sc, "Tipo de disco (ex.: SSD): ");
+            String nivelRaid = Console.lerTexto(sc, "Nível de RAID (ex.: RAID 10): ");
+            double iopsMaximo = Console.lerDecimal(sc, "IOPS máximo: ");
+            double capacidadeUtil = Console.lerDecimal(sc, "Capacidade útil (GB): ");
+            servidor = new ServidorStorage(modeloCpu, 0, 0, 0, armazenamentoGB, 0,
+                    EstadoOperacional.LIGADO, sistemaOperacional, armazenamentoGB, memoriaRAMGB,
+                    quantidadeDiscos, tipoDisco, nivelRaid, iopsMaximo, capacidadeUtil);
+        }
+
+        try {
+            servidor.setValorDiaria(diaria);
+        } catch (IllegalArgumentException iae) {
+            System.out.println(iae.getMessage());
+            return;
+        }
+
+        Rack rack = escolherRack("Id do rack: ");
+        if (rack == null) {
+            return;
+        }
+        gerenciadorServidores.adicionarServidor(servidor, rack);
+        System.out.println("Servidor #" + servidor.getId() + " cadastrado no rack " + rack.getNome() + ".");
+    }
+
+    private void alterarDiaria() {
+        Servidor servidor = escolherServidor();
+        if (servidor == null) {
+            return;
+        }
+        System.out.println("Diária atual: " + Console.formatarValor(servidor.getValorDiaria()));
+        double novaDiaria = Console.lerDecimal(sc, "Nova diária (R$): ");
+        try {
+            servidor.setValorDiaria(novaDiaria);
+            System.out.println("Diária alterada. Contratos já feitos mantêm o valor antigo.");
+        } catch (IllegalArgumentException iae) {
+            System.out.println(iae.getMessage());
+        }
+    }
+
+    private void moverServidor() throws InventarioException {
+        Servidor servidor = escolherServidor();
+        if (servidor == null) {
+            return;
+        }
+        Rack destino = escolherRack("Id do rack de destino: ");
+        if (destino == null) {
+            return;
+        }
+        gerenciadorServidores.moverParaRack(servidor, destino);
+        System.out.println("Servidor #" + servidor.getId() + " movido para o rack " + destino.getNome() + ".");
+    }
+
+    private void removerServidor() throws ControleRemotoException {
+        Servidor servidor = escolherServidor();
+        if (servidor == null) {
+            return;
+        }
+        if (!Console.confirmar(sc, "Remover o servidor #" + servidor.getId() + " do data center?")) {
+            System.out.println("Operação cancelada.");
+            return;
+        }
+        controleRemoto.removerServidor(servidor, gestor);
+        System.out.println("Servidor #" + servidor.getId() + " removido.");
+    }
+
+    private void removerRack() throws InventarioException {
+        Rack rack = escolherRack("Id do rack a remover: ");
+        if (rack == null) {
+            return;
+        }
+        gerenciadorServidores.removerRack(rack);
+        System.out.println("Rack " + rack.getNome() + " removido.");
     }
 
     private void emDesenvolvimento(String requisito) {

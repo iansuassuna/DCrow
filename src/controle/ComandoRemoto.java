@@ -6,5 +6,6 @@ public enum ComandoRemoto {
     REINICIAR,
     FORMATAR,
     ENTRAR_EM_MANUTENCAO,
-    SAIR_DA_MANUTENCAO
+    SAIR_DA_MANUTENCAO,
+    REMOVER
 }

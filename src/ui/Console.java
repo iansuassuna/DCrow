@@ -15,6 +15,19 @@ public class Console {
         return sc.nextInt();
     }
 
+    // Aceita vírgula ou ponto como separador decimal.
+    public static double lerDecimal(Scanner sc, String mensagem) {
+        System.out.print(mensagem);
+        while (true) {
+            String texto = sc.next().replace(',', '.');
+            try {
+                return Double.parseDouble(texto);
+            } catch (NumberFormatException nfe) {
+                System.out.print("Digite um número válido: ");
+            }
+        }
+    }
+
     // Lê uma linha inteira (aceita espaços), ignorando o que sobrou da leitura anterior.
     public static String lerTexto(Scanner sc, String mensagem) {
         System.out.print(mensagem);

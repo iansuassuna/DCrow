@@ -2,6 +2,7 @@ package controle;
 
 import monitoramento.MonitorServidores;
 import servidores.EstadoOperacional;
+import servidores.GerenciadorServidores;
 import servidores.Servidor;
 import servidores.StatusServidor;
 import usuarios.Gestor;
@@ -11,10 +12,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ControleRemoto {
+    private final GerenciadorServidores gerenciadorServidores;
     private final List<ComandoExecutado> comandos;
     private int proximoId;
 
-    public ControleRemoto() {
+    public ControleRemoto(GerenciadorServidores gerenciadorServidores) {
+        this.gerenciadorServidores = gerenciadorServidores;
         this.comandos = new ArrayList<>();
         this.proximoId = 1;
     }
@@ -87,6 +90,22 @@ public class ControleRemoto {
         }
         servidor.sairDaManutencao();
         registrar(servidor, ComandoRemoto.SAIR_DA_MANUTENCAO, operador, null);
+    }
+
+    public void removerServidor(Servidor servidor, Gestor operador) throws ControleRemotoException {
+        if (precisaDeAutorizacaoDoCliente(servidor)) {
+            throw new ControleRemotoException("RN02: o servidor está fretado para " + servidor.getCliente().getNome()
+                    + " e não há chamado do cliente autorizando a remoção.");
+        }
+        if (servidor.estaLigado()) {
+            throw new ControleRemotoException("Desligue o servidor ou coloque-o em manutenção antes de removê-lo.");
+        }
+        String detalhe = "sem rack";
+        if (servidor.getRack() != null) {
+            detalhe = "estava no rack " + servidor.getRack().getNome();
+        }
+        gerenciadorServidores.removerServidor(servidor);
+        registrar(servidor, ComandoRemoto.REMOVER, operador, detalhe);
     }
 
     // RN02: remover ou formatar um servidor do cliente exige um chamado autorizando.

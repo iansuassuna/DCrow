@@ -18,6 +18,7 @@ public abstract class Servidor {
     protected double temperatura = TEMPERATURA_AMBIENTE;
     protected Cliente cliente = null;
     protected double valorDiaria = 0;
+    private Rack rack;
 
     public Servidor(String modeloCpu, double usoArmazenamento, double usoMemoria, double usoCpu, double armazenamentoTotalGB, double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB) {
         this.modeloCpu = modeloCpu;
@@ -203,6 +204,14 @@ public abstract class Servidor {
 
     public void setArmazenamentoTotalGB(double armazenamentoTotalGB) {
         this.armazenamentoTotalGB = armazenamentoTotalGB;
+    }
+
+    void definirRack(Rack rack) {
+        this.rack = rack;
+    }
+
+    public Rack getRack() {
+        return rack;
     }
 
     public int getId() {
