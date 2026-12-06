@@ -14,17 +14,13 @@ import servidores.Rack;
 import servidores.Servidor;
 import ui.PainelGestor;
 import ui.PortalCliente;
-import usuarios.Cliente;
-import usuarios.GerenciadorUsuarios;
-import usuarios.Gestor;
-import usuarios.PessoaFisica;
-import usuarios.Usuario;
+import usuarios.*;
 
 import java.util.Scanner;
 
 public class Sistema {
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws UsuarioException {
         GerenciadorServidores gerenciadorServidores = new GerenciadorServidores();
         GerenciadorUsuarios gerenciadorUsuarios = new GerenciadorUsuarios();
         GerenciadorFretes gerenciadorFretes = new GerenciadorFretes();

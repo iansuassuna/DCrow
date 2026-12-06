@@ -32,6 +32,7 @@ import servidores.StatusServidor;
 import usuarios.Cliente;
 import usuarios.Gestor;
 import usuarios.GerenciadorUsuarios;
+import usuarios.UsuarioException;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -76,7 +77,7 @@ public class PainelGestor {
         this.autenticador = autenticador;
     }
 
-    public void executar() {
+    public void executar() throws UsuarioException {
         boolean rodando = true;
         while (rodando) {
             gerenciadorPagamentos.expirarVencidos();
@@ -608,7 +609,7 @@ public class PainelGestor {
         System.out.println("Rack " + rack.getNome() + " removido.");
     }
 
-    private void gerenciarClientesEContratos() {
+    private void gerenciarClientesEContratos() throws UsuarioException {
         boolean noMenu = true;
         while (noMenu) {
             System.out.print("1- Listar clientes\n2- Consultar detalhes de um cliente\n"
@@ -657,7 +658,7 @@ public class PainelGestor {
 
     private void consultarCliente() {
         String termo = Console.lerTexto(sc, "Informe o ID ou e-mail do cliente: ");
-        Cliente cliente = gerenciadorUsuarios.buscarClientePorId(termo);
+        Cliente cliente = gerenciadorUsuarios.buscarPorId(termo);
         if (cliente == null) {
             var usuario = gerenciadorUsuarios.buscarUsuarioPorEmail(termo);
             if (usuario instanceof Cliente) {
@@ -690,7 +691,7 @@ public class PainelGestor {
         }
     }
 
-    private void cadastrarClientePeloGestor() {
+    private void cadastrarClientePeloGestor() throws UsuarioException {
         int tipo = Console.lerInteiro(sc, "Tipo de conta (1- Pessoa Física  2- Pessoa Jurídica): ");
         if (tipo != 1 && tipo != 2) {
             System.out.println("Tipo inválido.");
