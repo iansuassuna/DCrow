@@ -20,7 +20,22 @@ public abstract class Servidor {
     protected double valorDiaria = 0;
     private Rack rack;
 
-    public Servidor(String modeloCpu, double usoArmazenamento, double usoMemoria, double usoCpu, double armazenamentoTotalGB, double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB) {
+    public Servidor(String modeloCpu, double usoArmazenamento, double usoCpu, double armazenamentoTotalGB, double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double memoriaRAMGB) {
+        if (armazenamentoTotalGB <= 0 || memoriaRAMGB <= 0) {
+            throw new IllegalArgumentException("Capacidade de RAM e armazenamento devem ser maiores que zero.");
+        }
+        if (usoArmazenamento < 0 || usoArmazenamento > armazenamentoTotalGB) {
+            throw new IllegalArgumentException("Uso de armazenamento inválido.");
+        }
+        if (usoMemoriaRAM < 0 || usoMemoriaRAM > memoriaRAMGB) {
+            throw new IllegalArgumentException("Uso de memória RAM inválido.");
+        }
+        if (usoCpu < 0 || usoCpu > 100) {
+            throw new IllegalArgumentException("Uso de CPU deve estar entre 0 e 100%.");
+        }
+        if (estado == null) {
+            throw new IllegalArgumentException("O estado operacional inicial não pode ser nulo.");
+        }
         this.modeloCpu = modeloCpu;
         this.usoArmazenamentoGB = usoArmazenamento;
         this.usoCpu = usoCpu;
@@ -44,6 +59,9 @@ public abstract class Servidor {
     }
 
     public void reservar(Cliente cliente) {
+        if (cliente == null) {
+            throw new IllegalArgumentException("É obrigatório informar um cliente para reservar o servidor.");
+        }
         if (!estaDisponivel()) {
             throw new IllegalStateException("Servidor indisponível para frete (status: " + status + ", estado: " + estado + ").");
         }
@@ -134,6 +152,13 @@ public abstract class Servidor {
         this.estado = EstadoOperacional.DESLIGADO;
         zerarUso();
     }
+    public void registrarFalha() {
+        if (estado == EstadoOperacional.DESLIGADO) {
+            throw new IllegalStateException("Um servidor desligado não pode sofrer falha operacional.");
+        }
+        this.estado = EstadoOperacional.ERRO;
+        zerarUso();
+    }
 
     // Temperatura de um servidor ligado e ocioso; tipos que esquentam mais sobrescrevem.
     public double getTemperaturaBase() {
@@ -171,6 +196,9 @@ public abstract class Servidor {
     }
 
     public double calcularValorFretacao(int dias) {
+        if (dias <= 0) {
+            throw new IllegalArgumentException("A quantidade de dias para fretação deve ser maior que zero.");
+        }
         return valorDiaria * dias;
     }
 
@@ -187,6 +215,9 @@ public abstract class Servidor {
     }
 
     public void setMemoriaRAMGB(double memoriaRAMGB) {
+        if (memoriaRAMGB <= 0 || memoriaRAMGB < usoMemoriaRAM) {
+            throw new IllegalArgumentException("Capacidade de RAM inválida ou menor que o uso atual.");
+        }
         this.memoriaRAMGB = memoriaRAMGB;
     }
 
@@ -199,6 +230,9 @@ public abstract class Servidor {
     }
 
     public double getArmazenamentoTotalGB() {
+        if (armazenamentoTotalGB <= 0 || armazenamentoTotalGB < usoArmazenamentoGB) {
+            throw new IllegalArgumentException("Capacidade de armazenamento inválida ou menor que o uso atual.");
+        }
         return armazenamentoTotalGB;
     }
 
@@ -231,6 +265,9 @@ public abstract class Servidor {
     }
 
     public void setUsoMemoriaRAM(double usoMemoriaRAM) {
+        if (usoMemoriaRAM < 0 || usoMemoriaRAM > memoriaRAMGB) {
+            throw new IllegalArgumentException("Uso de RAM deve estar entre 0 e " + memoriaRAMGB + "GB.");
+        }
         this.usoMemoriaRAM = usoMemoriaRAM;
     }
 
@@ -239,10 +276,16 @@ public abstract class Servidor {
     }
 
     public void setUsoCpu(double usoCpu) {
+        if (usoCpu < 0 || usoCpu > 100) {
+            throw new IllegalArgumentException("Uso de CPU deve estar entre 0 e 100%.");
+        }
         this.usoCpu = usoCpu;
     }
 
     public double getUsoArmazenamentoGB() {
+        if (usoArmazenamentoGB < 0 || usoArmazenamentoGB > armazenamentoTotalGB) {
+            throw new IllegalArgumentException("Uso de armazenamento deve estar entre 0 e " + armazenamentoTotalGB + "GB.");
+        }
         return usoArmazenamentoGB;
     }
 

@@ -41,9 +41,9 @@ public class Sistema {
         joao.creditar(2000);
         gerenciadorUsuarios.adicionarUsuario(joao);
         gerenciadorUsuarios.adicionarUsuario(new Gestor("2", "Maria", "maria@dcrow.com", "admin", "Administrador"));
-        Servidor dedicado = gerenciadorServidores.criarServidorDedicado("Intel Xeon E5-2670", 50, 16, 20, 1000, 8, EstadoOperacional.LIGADO, "Linux", 1000, 16);
-        Servidor gpu = gerenciadorServidores.criarServidorGPU("AMD Ryzen 9 5900X", 100, 32, 30, 2000, 16, EstadoOperacional.LIGADO, "Windows", 2000, 32, 2, "NVIDIA RTX 3090", 24, 10496, 350);
-        Servidor storage = gerenciadorServidores.criarServidorStorage("Intel Core i9-10900K", 200, 64, 40, 4000, 32, EstadoOperacional.LIGADO, "Linux", 4000, 64, 4, "SSD", "RAID 10", 100000, 2000);
+        Servidor dedicado = gerenciadorServidores.criarServidorDedicado("Intel Xeon E5-2670", 50, 20, 1000, 8, EstadoOperacional.LIGADO, "Linux", 16);
+        Servidor gpu = gerenciadorServidores.criarServidorGPU("AMD Ryzen 9 5900X", 100, 30, 2000, 16, EstadoOperacional.LIGADO, "Windows", 32, 2, "NVIDIA RTX 3090", 24, 10496, 350);
+        Servidor storage = gerenciadorServidores.criarServidorStorage("Intel Core i9-10900K", 200, 40, 4000, 32, EstadoOperacional.LIGADO, "Linux", 64, 4, "SSD", "RAID 10", 100000, 2000);
         dedicado.setValorDiaria(150);
         gpu.setValorDiaria(500);
         storage.setValorDiaria(200);
@@ -58,29 +58,74 @@ public class Sistema {
         }
 
         Scanner sc = new Scanner(System.in);
-        System.out.println("Digite e-mail: ");
-        String email = sc.next();
-        System.out.println("Digite senha: ");
-        String senha = sc.next();
+        boolean sistemaAtivo = true;
 
-        Usuario usuario;
-        try {
-            usuario = autenticador.login(email, senha);
-            System.out.println("Bem-vindo(a), " + usuario.getNome() + "!");
-        } catch (AutenticacaoException ae) {
-            System.out.println(ae.getMessage() + " Saindo...");
-            return;
-        }
+        while (sistemaAtivo) {
+            gerenciadorFretes.encerrarVencidos();
+            gerenciadorPagamentos.expirarVencidos();
 
-        if (usuario instanceof Gestor) {
-            PainelGestor painel = new PainelGestor(sc, (Gestor) usuario, gerenciadorServidores, gerenciadorUsuarios,
-                    gerenciadorFretes, gerenciadorPagamentos, gerenciadorAlertas, monitor, controleRemoto, geradorRelatorios,
-                    gerenciadorChamados, autenticador);
-            painel.executar();
-        } else {
-            PortalCliente portal = new PortalCliente(sc, (Cliente) usuario, gerenciadorServidores,
-                    gerenciadorFretes, gerenciadorPagamentos, gerenciadorChamados, monitor, autenticador);
-            portal.executar();
+            System.out.println("\n=== DCROW ===");
+            System.out.println("1- Entrar");
+            System.out.println("2- Cadastrar-se como cliente");
+            System.out.println("0- Sair");
+            int opcao = ui.Console.lerInteiro(sc, "Escolha uma opção: ");
+
+            if (opcao == 0) {
+                System.out.println("Encerrando o sistema...");
+                sistemaAtivo = false;
+            } else if (opcao == 1) {
+                String email = ui.Console.lerTexto(sc, "Digite e-mail: ");
+                String senha = ui.Console.lerTexto(sc, "Digite senha: ");
+
+                try {
+                    Usuario usuario = autenticador.login(email, senha);
+                    System.out.println("Bem-vindo(a), " + usuario.getNome() + "!");
+
+                    if (usuario instanceof Gestor) {
+                        PainelGestor painel = new PainelGestor(sc, (Gestor) usuario, gerenciadorServidores, gerenciadorUsuarios,
+                                gerenciadorFretes, gerenciadorPagamentos, gerenciadorAlertas, monitor, controleRemoto, geradorRelatorios,
+                                gerenciadorChamados, autenticador);
+                        painel.executar();
+                    } else {
+                        PortalCliente portal = new PortalCliente(sc, (Cliente) usuario, gerenciadorServidores,
+                                gerenciadorFretes, gerenciadorPagamentos, gerenciadorChamados, monitor, autenticador);
+                        portal.executar();
+                    }
+                } catch (AutenticacaoException ae) {
+                    System.out.println("Erro ao entrar: " + ae.getMessage());
+                }
+            } else if (opcao == 2) {
+                int tipo = ui.Console.lerInteiro(sc, "Tipo de conta (1- Pessoa Física  2- Pessoa Jurídica): ");
+                if (tipo != 1 && tipo != 2) {
+                    System.out.println("Tipo inválido.");
+                    continue;
+                }
+                String nome;
+                if (tipo == 1){
+                    nome = ui.Console.lerTexto(sc, "Nome: ");
+                }
+                else{
+                    nome = ui.Console.lerTexto(sc, "Razão Social: ");
+                }
+                String email = ui.Console.lerTexto(sc, "E-mail: ");
+                String senha = ui.Console.lerTexto(sc, "Senha: ");
+                try {
+                    Cliente novoCliente;
+                    if (tipo == 1) {
+                        String cpf = ui.Console.lerTexto(sc, "CPF: ");
+                        novoCliente = gerenciadorUsuarios.cadastrarPessoaFisica(nome, email, senha, cpf);
+                    } else {
+                        String cnpj = ui.Console.lerTexto(sc, "CNPJ: ");
+                        novoCliente = gerenciadorUsuarios.cadastrarPessoaJuridica(nome, email, senha, cnpj);
+                    }
+                    System.out.println("Cadastro realizado com sucesso! ID: " + novoCliente.getId()
+                            + ". Agora você já pode entrar no sistema.");
+                } catch (IllegalArgumentException iae) {
+                    System.out.println("Erro no cadastro: " + iae.getMessage());
+                }
+            } else {
+                System.out.println("Opção inválida!");
+            }
         }
     }
 }

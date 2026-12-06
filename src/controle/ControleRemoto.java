@@ -120,14 +120,20 @@ public class ControleRemoto {
         Chamado chamado = gerenciadorChamados.buscarChamadoAutorizando(servidor);
         if (chamado != null) {
             ContratoFrete contrato = gerenciadorFretes.buscarContratoAtivo(servidor);
+            double estorno = contrato.calcularEstorno();
             try {
                 gerenciadorFretes.encerrar(contrato);
             } catch (FreteException fe) {
                 throw new IllegalStateException("Servidor fretado sem contrato ativo.", fe);
             }
-            detalhe += " | autorizado pelo chamado " + chamado.getId() + " | contrato " + contrato.getId() + " encerrado";
+            if (estorno > 0) {
+                contrato.getCliente().creditar(estorno);
+            }
+            String valorFormatado = String.format("R$ %.2f", estorno);
+            detalhe += " | autorizado pelo chamado " + chamado.getId()
+                    + " | contrato " + contrato.getId() + " encerrado | estorno: " + valorFormatado;
             avisarNoChamado(chamado, operador, "Servidor removido do data center. O contrato " + contrato.getId()
-                    + " foi encerrado.");
+                    + " foi encerrado e " + valorFormatado + " foram devolvidos ao seu saldo.");
         }
         gerenciadorServidores.removerServidor(servidor);
         registrar(servidor, ComandoRemoto.REMOVER, operador, detalhe);

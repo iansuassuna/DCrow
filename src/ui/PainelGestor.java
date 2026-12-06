@@ -29,6 +29,7 @@ import servidores.ServidorDedicado;
 import servidores.ServidorGPU;
 import servidores.ServidorStorage;
 import servidores.StatusServidor;
+import usuarios.Cliente;
 import usuarios.Gestor;
 import usuarios.GerenciadorUsuarios;
 
@@ -99,7 +100,7 @@ public class PainelGestor {
                     gerenciarInventario();
                     break;
                 case 5:
-                    emDesenvolvimento("RF03");
+                    gerenciarClientesEContratos();
                     break;
                 case 6:
                     emitirRelatorios();
@@ -348,7 +349,7 @@ public class PainelGestor {
     private void gerenciarInventario() {
         boolean noInventario = true;
         while (noInventario) {
-            System.out.print("1- Listar por rack\n2- Cadastrar rack\n3- Cadastrar servidor\n4- Alterar diária\n"
+            System.out.print("1- Listar por rack\n2- Cadastrar rack\n3- Cadastrar servidor\n4- Atualizar servidor\n"
                     + "5- Mover servidor de rack\n6- Remover servidor\n7- Remover rack\n0- Voltar\n");
             int opcao = Console.lerInteiro(sc, "Escolha: ");
             try {
@@ -363,7 +364,7 @@ public class PainelGestor {
                         cadastrarServidor();
                         break;
                     case 4:
-                        alterarDiaria();
+                        atualizarServidor();
                         break;
                     case 5:
                         moverServidor();
@@ -463,16 +464,16 @@ public class PainelGestor {
 
         Servidor servidor;
         if (tipo == 1) {
-            servidor = new ServidorDedicado(modeloCpu, 0, 0, 0, armazenamentoGB, 0,
-                    EstadoOperacional.LIGADO, sistemaOperacional, armazenamentoGB, memoriaRAMGB);
+            servidor = new ServidorDedicado(modeloCpu, 0, 0, armazenamentoGB, 0,
+                    EstadoOperacional.LIGADO, sistemaOperacional, memoriaRAMGB);
         } else if (tipo == 2) {
             int quantidadeGPUs = Console.lerInteiro(sc, "Quantidade de GPUs: ");
             String modeloGPU = Console.lerTexto(sc, "Modelo da GPU: ");
             double memoriaVRAM = Console.lerDecimal(sc, "VRAM por GPU (GB): ");
             int nucleosCUDA = Console.lerInteiro(sc, "Núcleos CUDA: ");
             double potenciaMaxima = Console.lerDecimal(sc, "Potência máxima (W): ");
-            servidor = new ServidorGPU(modeloCpu, 0, 0, 0, armazenamentoGB, 0,
-                    EstadoOperacional.LIGADO, sistemaOperacional, armazenamentoGB, memoriaRAMGB,
+            servidor = new ServidorGPU(modeloCpu, 0, 0, armazenamentoGB, 0,
+                    EstadoOperacional.LIGADO, sistemaOperacional, memoriaRAMGB,
                     quantidadeGPUs, modeloGPU, memoriaVRAM, nucleosCUDA, potenciaMaxima);
         } else {
             int quantidadeDiscos = Console.lerInteiro(sc, "Quantidade de discos: ");
@@ -480,11 +481,10 @@ public class PainelGestor {
             String nivelRaid = Console.lerTexto(sc, "Nível de RAID (ex.: RAID 10): ");
             double iopsMaximo = Console.lerDecimal(sc, "IOPS máximo: ");
             double capacidadeUtil = Console.lerDecimal(sc, "Capacidade útil (GB): ");
-            servidor = new ServidorStorage(modeloCpu, 0, 0, 0, armazenamentoGB, 0,
-                    EstadoOperacional.LIGADO, sistemaOperacional, armazenamentoGB, memoriaRAMGB,
+            servidor = new ServidorStorage(modeloCpu, 0, 0, armazenamentoGB, 0,
+                    EstadoOperacional.LIGADO, sistemaOperacional, memoriaRAMGB,
                     quantidadeDiscos, tipoDisco, nivelRaid, iopsMaximo, capacidadeUtil);
         }
-
         try {
             servidor.setValorDiaria(diaria);
         } catch (IllegalArgumentException iae) {
@@ -500,18 +500,76 @@ public class PainelGestor {
         System.out.println("Servidor #" + servidor.getId() + " cadastrado no rack " + rack.getNome() + ".");
     }
 
-    private void alterarDiaria() {
+    private void atualizarServidor() {
         Servidor servidor = escolherServidor();
         if (servidor == null) {
             return;
         }
-        System.out.println("Diária atual: " + Console.formatarValor(servidor.getValorDiaria()));
-        double novaDiaria = Console.lerDecimal(sc, "Nova diária (R$): ");
+
+        System.out.println("Editando: " + Console.descreverServidor(servidor));
+        System.out.println("1- Valor da diária (atual: " + Console.formatarValor(servidor.getValorDiaria()) + ")");
+        System.out.println("2- Modelo da CPU (atual: " + servidor.getModeloCpu() + ")");
+        System.out.println("3- Memória RAM (atual: " + servidor.getMemoriaRAMGB() + " GB)");
+        System.out.println("4- Armazenamento total (atual: " + servidor.getArmazenamentoTotalGB() + " GB)");
+
+        if (servidor instanceof ServidorGPU) {
+            System.out.println("5- Especificações de GPU");
+        } else if (servidor instanceof ServidorStorage) {
+            System.out.println("5- Especificações de Storage");
+        }
+        System.out.println("0- Voltar");
+
+        int opcao = Console.lerInteiro(sc, "O que deseja editar? ");
         try {
-            servidor.setValorDiaria(novaDiaria);
-            System.out.println("Diária alterada. Contratos já feitos mantêm o valor antigo.");
+            switch (opcao) {
+                case 1:
+                    double novaDiaria = Console.lerDecimal(sc, "Nova diária (R$): ");
+                    servidor.setValorDiaria(novaDiaria);
+                    System.out.println("Diária atualizada! Contratos antigos mantêm o valor anterior.");
+                    break;
+                case 2:
+                    String novaCpu = Console.lerTexto(sc, "Novo modelo de CPU: ");
+                    servidor.setModeloCpu(novaCpu);
+                    System.out.println("CPU atualizada!");
+                    break;
+                case 3:
+                    double novaRam = Console.lerDecimal(sc, "Nova capacidade de RAM (GB): ");
+                    servidor.setMemoriaRAMGB(novaRam);
+                    System.out.println("RAM atualizada!");
+                    break;
+                case 4:
+                    double novoDisco = Console.lerDecimal(sc, "Novo armazenamento total (GB): ");
+                    servidor.setArmazenamentoTotalGB(novoDisco);
+                    System.out.println("Armazenamento atualizado!");
+                    break;
+                case 5:
+                    if (servidor instanceof ServidorGPU) {
+                        ServidorGPU gpu = (ServidorGPU) servidor;
+                        gpu.setQuantidadeGPUs(Console.lerInteiro(sc, "Nova quantidade de GPUs: "));
+                        gpu.setModeloGPU(Console.lerTexto(sc, "Novo modelo da GPU: "));
+                        gpu.setMemoriaVRAM(Console.lerDecimal(sc, "Nova VRAM por GPU (GB): "));
+                        gpu.setNucleosCUDA(Console.lerInteiro(sc, "Novos núcleos CUDA: "));
+                        gpu.setPotenciaMaxima(Console.lerDecimal(sc, "Nova potência máxima (W): "));
+                        System.out.println("Especificações de GPU atualizadas!");
+                    } else if (servidor instanceof ServidorStorage) {
+                        ServidorStorage storage = (ServidorStorage) servidor;
+                        storage.setQtdDiscos(Console.lerInteiro(sc, "Nova quantidade de discos: "));
+                        storage.setTipoDisco(Console.lerTexto(sc, "Novo tipo de disco: "));
+                        storage.setNivelRaid(Console.lerTexto(sc, "Novo nível de RAID: "));
+                        storage.setIopsMaximo(Console.lerDecimal(sc, "Novo IOPS máximo: "));
+                        storage.setCapacidadeUtilDisponivel(Console.lerDecimal(sc, "Nova capacidade útil (GB): "));
+                        System.out.println("Especificações de Storage atualizadas!");
+                    } else {
+                        System.out.println("Opção inválida!");
+                    }
+                    break;
+                case 0:
+                    break;
+                default:
+                    System.out.println("Opção inválida!");
+            }
         } catch (IllegalArgumentException iae) {
-            System.out.println(iae.getMessage());
+            System.out.println("Erro ao atualizar: " + iae.getMessage());
         }
     }
 
@@ -548,6 +606,145 @@ public class PainelGestor {
         }
         gerenciadorServidores.removerRack(rack);
         System.out.println("Rack " + rack.getNome() + " removido.");
+    }
+
+    private void gerenciarClientesEContratos() {
+        boolean noMenu = true;
+        while (noMenu) {
+            System.out.print("1- Listar clientes\n2- Consultar detalhes de um cliente\n"
+                    + "3- Cadastrar novo cliente\n4- Listar contratos ativos\n"
+                    + "5- Listar pagamentos\n0- Voltar\n");
+            int opcao = Console.lerInteiro(sc, "Escolha: ");
+            switch (opcao) {
+                case 1:
+                    listarClientes();
+                    break;
+                case 2:
+                    consultarCliente();
+                    break;
+                case 3:
+                    cadastrarClientePeloGestor();
+                    break;
+                case 4:
+                    listarContratosAtivos();
+                    break;
+                case 5:
+                    listarPagamentosGestor();
+                    break;
+                case 0:
+                    noMenu = false;
+                    break;
+                default:
+                    System.out.println("Opção inválida!");
+            }
+        }
+    }
+
+    private void listarClientes() {
+        List<Cliente> clientes = gerenciadorUsuarios.listarClientes();
+        if (clientes.isEmpty()) {
+            System.out.println("Nenhum cliente cadastrado.");
+            return;
+        }
+        System.out.println("Clientes cadastrados:");
+        for (Cliente c : clientes) {
+            System.out.println("  ID " + c.getId() + " | " + c.getNome()
+                    + " | " + c.getTipoDocumento() + ": " + c.getDocumentoFiscal()
+                    + " | E-mail: " + c.getEmail()
+                    + " | Saldo: " + Console.formatarValor(c.getSaldoConta()));
+        }
+    }
+
+    private void consultarCliente() {
+        String termo = Console.lerTexto(sc, "Informe o ID ou e-mail do cliente: ");
+        Cliente cliente = gerenciadorUsuarios.buscarClientePorId(termo);
+        if (cliente == null) {
+            var usuario = gerenciadorUsuarios.buscarUsuarioPorEmail(termo);
+            if (usuario instanceof Cliente) {
+                cliente = (Cliente) usuario;
+            }
+        }
+        if (cliente == null) {
+            System.out.println("Cliente não encontrado.");
+            return;
+        }
+
+        System.out.println("\n--- Ficha do Cliente ---");
+        System.out.println("ID: " + cliente.getId() + " | Nome: " + cliente.getNome());
+        System.out.println(cliente.getTipoDocumento() + ": " + cliente.getDocumentoFiscal()
+                + " | E-mail: " + cliente.getEmail());
+        System.out.println("Saldo em conta: " + Console.formatarValor(cliente.getSaldoConta()));
+
+        List<ContratoFrete> contratos = gerenciadorFretes.listarPorCliente(cliente);
+        System.out.println("Contratos (" + contratos.size() + "):");
+        if (contratos.isEmpty()) {
+            System.out.println("  (nenhum contrato)");
+        } else {
+            for (ContratoFrete cf : contratos) {
+                System.out.println("  Contrato #" + cf.getId()
+                        + " | Servidor #" + cf.getServidor().getId()
+                        + " | Status: " + cf.getStatus()
+                        + " | Até " + cf.getDataFim().format(Console.FORMATO_DATA)
+                        + " | Valor: " + Console.formatarValor(cf.getValorTotal()));
+            }
+        }
+    }
+
+    private void cadastrarClientePeloGestor() {
+        int tipo = Console.lerInteiro(sc, "Tipo de conta (1- Pessoa Física  2- Pessoa Jurídica): ");
+        if (tipo != 1 && tipo != 2) {
+            System.out.println("Tipo inválido.");
+            return;
+        }
+        String nome = Console.lerTexto(sc, "Nome / Razão Social: ");
+        String email = Console.lerTexto(sc, "E-mail: ");
+        String senha = Console.lerTexto(sc, "Senha inicial: ");
+        try {
+            Cliente novo;
+            if (tipo == 1) {
+                String cpf = Console.lerTexto(sc, "CPF: ");
+                novo = gerenciadorUsuarios.cadastrarPessoaFisica(nome, email, senha, cpf);
+            } else {
+                String cnpj = Console.lerTexto(sc, "CNPJ: ");
+                novo = gerenciadorUsuarios.cadastrarPessoaJuridica(nome, email, senha, cnpj);
+            }
+            System.out.println("Cliente " + novo.getNome() + " cadastrado com ID " + novo.getId() + ".");
+        } catch (IllegalArgumentException iae) {
+            System.out.println("Erro ao cadastrar: " + iae.getMessage());
+        }
+    }
+
+    private void listarContratosAtivos() {
+        List<ContratoFrete> ativos = gerenciadorFretes.listarContratosAtivos();
+        if (ativos.isEmpty()) {
+            System.out.println("Nenhum contrato ativo no momento.");
+            return;
+        }
+        System.out.println("Contratos ativos:");
+        for (ContratoFrete cf : ativos) {
+            System.out.println("  Contrato #" + cf.getId()
+                    + " | Cliente: " + cf.getCliente().getNome()
+                    + " | Servidor #" + cf.getServidor().getId()
+                    + " | Início: " + cf.getDataInicio().format(Console.FORMATO_DATA)
+                    + " | Fim: " + cf.getDataFim().format(Console.FORMATO_DATA)
+                    + " | Total: " + Console.formatarValor(cf.getValorTotal()));
+        }
+    }
+
+    private void listarPagamentosGestor() {
+        List<Pagamento> pagamentos = gerenciadorPagamentos.getPagamentos();
+        if (pagamentos.isEmpty()) {
+            System.out.println("Nenhum pagamento registrado.");
+            return;
+        }
+        System.out.println("Pagamentos registrados:");
+        for (Pagamento p : pagamentos) {
+            System.out.println("  Pagamento #" + p.getId()
+                    + " | Contrato #" + p.getContrato().getId()
+                    + " | Cliente: " + p.getCliente().getNome()
+                    + " | Status: " + p.getStatus()
+                    + " | Valor: " + Console.formatarValor(p.getValorPago()));
+        }
     }
 
     private void emitirRelatorios() {

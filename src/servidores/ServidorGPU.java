@@ -8,8 +8,8 @@ public class ServidorGPU extends Servidor{
     private int nucleosCUDA = 0;
     private double potenciaMaxima = 0.0;
 
-    public ServidorGPU(String modeloCpu, double usoArmazenamento, double usoMemoria, double usoCpu, double armazenamentoTotalGB, double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB, int quantidadeGPUs, String modeloGPU, double memoriaVRAM, int nucleosCUDA, double potenciaMaxima) {
-        super(modeloCpu, usoArmazenamento, usoMemoria, usoCpu, armazenamentoTotalGB, usoMemoriaRAM, estado, sistemaOperacional, armazenamentoGB, memoriaRAMGB);
+    public ServidorGPU(String modeloCpu, double usoArmazenamento, double usoCpu, double armazenamentoTotalGB, double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double memoriaRAMGB, int quantidadeGPUs, String modeloGPU, double memoriaVRAM, int nucleosCUDA, double potenciaMaxima) {
+        super(modeloCpu, usoArmazenamento, usoCpu, armazenamentoTotalGB, usoMemoriaRAM, estado, sistemaOperacional, memoriaRAMGB);
         this.quantidadeGPUs = quantidadeGPUs;
         this.modeloGPU = modeloGPU;
         this.memoriaVRAM = memoriaVRAM;
@@ -21,4 +21,56 @@ public class ServidorGPU extends Servidor{
     public double getTemperaturaBase() {
         return 40;
     }
+    public int getQuantidadeGPUs() {
+        return quantidadeGPUs;
+    }
+
+    public void setQuantidadeGPUs(int quantidadeGPUs) {
+        if (quantidadeGPUs <= 0) {
+            throw new IllegalArgumentException("Quantidade de GPUs deve ser maior que zero.");
+        }
+        this.quantidadeGPUs = quantidadeGPUs;
+    }
+
+    public String getModeloGPU() {
+        return modeloGPU;
+    }
+
+    public void setModeloGPU(String modeloGPU) {
+        this.modeloGPU = modeloGPU;
+    }
+
+    public double getMemoriaVRAM() {
+        return memoriaVRAM;
+    }
+
+    public void setMemoriaVRAM(double memoriaVRAM) {
+        if (memoriaVRAM <= 0) {
+            throw new IllegalArgumentException("Memória VRAM deve ser maior que zero.");
+        }
+        this.memoriaVRAM = memoriaVRAM;
+    }
+
+    public int getNucleosCUDA() {
+        return nucleosCUDA;
+    }
+
+    public void setNucleosCUDA(int nucleosCUDA) {
+        if (nucleosCUDA <= 0) {
+            throw new IllegalArgumentException("Núcleos CUDA devem ser maiores que zero.");
+        }
+        this.nucleosCUDA = nucleosCUDA;
+    }
+
+    public double getPotenciaMaxima() {
+        return potenciaMaxima;
+    }
+
+    public void setPotenciaMaxima(double potenciaMaxima) {
+        if (potenciaMaxima <= 0) {
+            throw new IllegalArgumentException("Potência máxima deve ser maior que zero.");
+        }
+        this.potenciaMaxima = potenciaMaxima;
+    }
 }
+
