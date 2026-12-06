@@ -1,34 +1,42 @@
 package controle;
 
+import arquivo.Campos;
 import chamados.Chamado;
 import chamados.ChamadoException;
 import chamados.GerenciadorChamados;
 import fretes.ContratoFrete;
 import fretes.FreteException;
 import fretes.GerenciadorFretes;
+import pagamentos.GerenciadorPagamentos;
 import monitoramento.MonitorServidores;
 import servidores.EstadoOperacional;
 import servidores.GerenciadorServidores;
 import servidores.Servidor;
 import servidores.StatusServidor;
+import usuarios.GerenciadorUsuarios;
 import usuarios.Gestor;
+import usuarios.Usuario;
 
+import java.io.PrintWriter;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
 
 public class ControleRemoto {
     private final GerenciadorServidores gerenciadorServidores;
     private final GerenciadorFretes gerenciadorFretes;
     private final GerenciadorChamados gerenciadorChamados;
+    private final GerenciadorPagamentos gerenciadorPagamentos;
     private final List<ComandoExecutado> comandos;
     private int proximoId;
 
     public ControleRemoto(GerenciadorServidores gerenciadorServidores, GerenciadorFretes gerenciadorFretes,
-                          GerenciadorChamados gerenciadorChamados) {
+                          GerenciadorChamados gerenciadorChamados, GerenciadorPagamentos gerenciadorPagamentos) {
         this.gerenciadorServidores = gerenciadorServidores;
         this.gerenciadorFretes = gerenciadorFretes;
         this.gerenciadorChamados = gerenciadorChamados;
+        this.gerenciadorPagamentos = gerenciadorPagamentos;
         this.comandos = new ArrayList<>();
         this.proximoId = 1;
     }
@@ -126,9 +134,7 @@ public class ControleRemoto {
             } catch (FreteException fe) {
                 throw new IllegalStateException("Servidor fretado sem contrato ativo.", fe);
             }
-            if (estorno > 0) {
-                contrato.getCliente().creditar(estorno);
-            }
+            gerenciadorPagamentos.estornar(contrato, estorno);
             String valorFormatado = String.format("R$ %.2f", estorno);
             detalhe += " | autorizado pelo chamado " + chamado.getId()
                     + " | contrato " + contrato.getId() + " encerrado | estorno: " + valorFormatado;
@@ -181,5 +187,34 @@ public class ControleRemoto {
     private void registrar(Servidor servidor, ComandoRemoto comando, Gestor operador, String detalhe) {
         comandos.add(new ComandoExecutado(proximoId, servidor, comando, operador, detalhe, LocalDateTime.now()));
         proximoId++;
+    }
+
+    // Arquivo comandos.txt: id;idServidor;comando;idGestor;dataHora;detalhe
+    public void salvar(PrintWriter saida) {
+        for (ComandoExecutado comando : comandos) {
+            saida.println(comando.getId() + ";" + comando.getServidor().getId() + ";" + comando.getComando() + ";"
+                    + Campos.texto(comando.getOperador().getId()) + ";" + Campos.dataHora(comando.getDataHora()) + ";"
+                    + Campos.texto(comando.getDetalhe()));
+        }
+    }
+
+    public void carregarLinha(Scanner campos, GerenciadorUsuarios gerenciadorUsuarios) {
+        int id = campos.nextInt();
+        int idServidor = campos.nextInt();
+        ComandoRemoto comando = ComandoRemoto.valueOf(campos.next());
+        String idGestor = Campos.lerTexto(campos);
+        LocalDateTime dataHora = Campos.lerDataHora(campos);
+        String detalhe = Campos.lerTexto(campos);
+
+        Servidor servidor = gerenciadorServidores.buscarPorIdIncluindoRemovidos(idServidor);
+        if (servidor == null) {
+            throw new IllegalArgumentException("Servidor " + idServidor + " não encontrado.");
+        }
+        Usuario usuario = gerenciadorUsuarios.buscarUsuarioPorId(idGestor);
+        if (!(usuario instanceof Gestor)) {
+            throw new IllegalArgumentException("Gestor " + idGestor + " não encontrado.");
+        }
+        comandos.add(new ComandoExecutado(id, servidor, comando, (Gestor) usuario, detalhe, dataHora));
+        proximoId = Math.max(proximoId, id + 1);
     }
 }

@@ -1,13 +1,16 @@
 package pagamentos;
 
+import arquivo.Campos;
 import fretes.ContratoFrete;
 import fretes.FreteException;
 import fretes.GerenciadorFretes;
 import usuarios.Cliente;
 
+import java.io.PrintWriter;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
 
 public class GerenciadorPagamentos {
     private final List<Pagamento> pagamentos;
@@ -126,10 +129,29 @@ public class GerenciadorPagamentos {
         double total = 0;
         for (Pagamento pagamento : pagamentos) {
             if (pagamento.getStatus() == StatusPagamento.APROVADO) {
-                total += pagamento.getValorPago();
+                total += pagamento.getValorLiquido();
             }
         }
         return total;
+    }
+
+    // Devolve parte do valor ao saldo do cliente e registra no pagamento, para os relatórios descontarem.
+    public void estornar(ContratoFrete contrato, double valor) {
+        if (valor <= 0) {
+            return;
+        }
+        Pagamento aprovado = null;
+        for (Pagamento pagamento : pagamentos) {
+            if (pagamento.getContrato().getId() == contrato.getId()
+                    && pagamento.getStatus() == StatusPagamento.APROVADO) {
+                aprovado = pagamento;
+            }
+        }
+        if (aprovado == null) {
+            throw new IllegalStateException("O contrato " + contrato.getId() + " não tem pagamento aprovado.");
+        }
+        aprovado.registrarEstorno(valor);
+        contrato.getCliente().creditar(valor);
     }
 
     public List<Pagamento> getPagamentos() {
@@ -143,5 +165,74 @@ public class GerenciadorPagamentos {
         } catch (FreteException fe) {
             throw new IllegalStateException("Contrato inconsistente com o pagamento.", fe);
         }
+    }
+
+    // Arquivo pagamentos.txt:
+    // id;idContrato;valor;dataEmissao;dataVencimento;status;metodo;parcelas;dataPagamento;valorPago;valorEstornado
+    public void salvar(PrintWriter saida) {
+        for (Pagamento pagamento : pagamentos) {
+            saida.println(pagamento.getId() + ";" + pagamento.getContrato().getId() + ";" + pagamento.getValor() + ";"
+                    + Campos.data(pagamento.getDataEmissao()) + ";" + Campos.data(pagamento.getDataVencimento()) + ";"
+                    + pagamento.getStatus() + ";" + metodoParaArquivo(pagamento.getMetodo()) + ";"
+                    + Campos.data(pagamento.getDataPagamento()) + ";" + pagamento.getValorPago() + ";"
+                    + pagamento.getValorEstornado());
+        }
+    }
+
+    // A forma de pagamento vira dois campos: o tipo e as parcelas (só o cartão usa).
+    private String metodoParaArquivo(MetodoPagamento metodo) {
+        if (metodo instanceof Pix) {
+            return "PIX;0";
+        }
+        if (metodo instanceof CartaoCredito) {
+            return "CARTAO;" + ((CartaoCredito) metodo).getParcelas();
+        }
+        if (metodo instanceof SaldoConta) {
+            return "SALDO;0";
+        }
+        return Campos.VAZIO + ";0";
+    }
+
+    private MetodoPagamento metodoDoArquivo(String tipo, int parcelas) {
+        if (tipo == null) {
+            return null;
+        }
+        switch (tipo) {
+            case "PIX":
+                return new Pix();
+            case "CARTAO":
+                return new CartaoCredito(parcelas);
+            case "SALDO":
+                return new SaldoConta();
+            default:
+                throw new IllegalArgumentException("Forma de pagamento desconhecida: " + tipo + ".");
+        }
+    }
+
+    public void carregarLinha(Scanner campos) {
+        int id = campos.nextInt();
+        int idContrato = campos.nextInt();
+        double valor = campos.nextDouble();
+        LocalDate dataEmissao = Campos.lerData(campos);
+        LocalDate dataVencimento = Campos.lerData(campos);
+        StatusPagamento status = StatusPagamento.valueOf(campos.next());
+        String tipoMetodo = Campos.lerTexto(campos);
+        int parcelas = campos.nextInt();
+        LocalDate dataPagamento = Campos.lerData(campos);
+        double valorPago = campos.nextDouble();
+        double valorEstornado = campos.nextDouble();
+
+        ContratoFrete contrato = gerenciadorFretes.buscarPorId(idContrato);
+        if (contrato == null) {
+            throw new IllegalArgumentException("Contrato " + idContrato + " não encontrado.");
+        }
+        for (Pagamento pagamento : pagamentos) {
+            if (pagamento.getId() == id) {
+                throw new IllegalArgumentException("Pagamento " + id + " repetido.");
+            }
+        }
+        pagamentos.add(new Pagamento(id, contrato, valor, dataEmissao, dataVencimento, status,
+                metodoDoArquivo(tipoMetodo, parcelas), dataPagamento, valorPago, valorEstornado));
+        proximoId = Math.max(proximoId, id + 1);
     }
 }

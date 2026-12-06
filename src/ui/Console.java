@@ -50,10 +50,14 @@ public class Console {
         }
     }
 
+    // Os arquivos de dados separam os campos com ';', então ele não pode aparecer nos textos.
     public static String lerTexto(Scanner sc, String mensagem) {
         System.out.print(mensagem);
         String texto = sc.nextLine().trim();
-        while (texto.isEmpty()) {
+        while (texto.isEmpty() || texto.contains(";")) {
+            if (texto.contains(";")) {
+                System.out.print("O caractere ; não é permitido. Digite novamente: ");
+            }
             texto = sc.nextLine().trim();
         }
         return texto;
