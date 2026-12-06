@@ -1,11 +1,17 @@
 package fretes;
 
+import arquivo.Campos;
+import servidores.GerenciadorServidores;
 import servidores.Servidor;
 import usuarios.Cliente;
+import usuarios.GerenciadorUsuarios;
+import usuarios.Usuario;
 
+import java.io.PrintWriter;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
 
 public class GerenciadorFretes {
     private final List<ContratoFrete> contratos;
@@ -137,5 +143,48 @@ public class GerenciadorFretes {
             }
         }
         return resultado;
+    }
+
+    public ContratoFrete buscarPorId(int id) {
+        for (ContratoFrete contrato : contratos) {
+            if (contrato.getId() == id) {
+                return contrato;
+            }
+        }
+        return null;
+    }
+
+    // Arquivo contratos.txt: id;idCliente;idServidor;dataInicio;dias;valorDiaria;status
+    public void salvar(PrintWriter saida) {
+        for (ContratoFrete contrato : contratos) {
+            saida.println(contrato.getId() + ";" + Campos.texto(contrato.getCliente().getId()) + ";"
+                    + contrato.getServidor().getId() + ";" + Campos.data(contrato.getDataInicio()) + ";"
+                    + contrato.getDias() + ";" + contrato.getValorDiaria() + ";" + contrato.getStatus());
+        }
+    }
+
+    public void carregarLinha(Scanner campos, GerenciadorUsuarios gerenciadorUsuarios,
+                              GerenciadorServidores gerenciadorServidores) {
+        int id = campos.nextInt();
+        String idCliente = Campos.lerTexto(campos);
+        int idServidor = campos.nextInt();
+        LocalDate dataInicio = Campos.lerData(campos);
+        int dias = campos.nextInt();
+        double valorDiaria = campos.nextDouble();
+        StatusContrato status = StatusContrato.valueOf(campos.next());
+
+        Usuario usuario = gerenciadorUsuarios.buscarUsuarioPorId(idCliente);
+        if (!(usuario instanceof Cliente)) {
+            throw new IllegalArgumentException("Cliente " + idCliente + " não encontrado.");
+        }
+        Servidor servidor = gerenciadorServidores.buscarPorIdIncluindoRemovidos(idServidor);
+        if (servidor == null) {
+            throw new IllegalArgumentException("Servidor " + idServidor + " não encontrado.");
+        }
+        if (buscarPorId(id) != null) {
+            throw new IllegalArgumentException("Contrato " + id + " repetido.");
+        }
+        contratos.add(new ContratoFrete(id, (Cliente) usuario, servidor, dataInicio, dias, valorDiaria, status));
+        proximoId = Math.max(proximoId, id + 1);
     }
 }

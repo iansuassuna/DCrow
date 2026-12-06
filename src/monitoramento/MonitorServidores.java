@@ -42,7 +42,7 @@ public class MonitorServidores {
         if (servidor.getCliente() != null) {
             mensagem += " Cliente afetado: " + servidor.getCliente().getNome() + ".";
         }
-        gerenciadorAlertas.registrar(servidor, TipoAlerta.DESLIGAMENTO_EMERGENCIA, NivelAlerta.CRITICO, mensagem);
+        gerenciadorAlertas.registrar(servidor, TipoAlerta.FALHA_HARDWARE, NivelAlerta.CRITICO, mensagem);
     }
     public void avaliar(Servidor servidor) {
         if (!servidor.estaLigado()) {
@@ -97,9 +97,8 @@ public class MonitorServidores {
                 0, servidor.getMemoriaRAMGB());
         double temperatura = servidor.getTemperaturaBase() + cpu * 0.5 + variacao(4);
         servidor.registrarLeitura(cpu, ram, temperatura);
-        // Disco sobe entre 0% e 2% da capacidade total a cada ciclo (sem passar do limite)
-        double acrescimoDisco = random.nextDouble() * (servidor.getArmazenamentoTotalGB() * 0.02);
-        double novoDisco = limitar(servidor.getUsoArmazenamentoGB() + acrescimoDisco,
+        // Disco varia até 2% da capacidade total para cima ou para baixo a cada ciclo
+        double novoDisco = limitar(servidor.getUsoArmazenamentoGB() + variacao(servidor.getArmazenamentoTotalGB() * 0.02),
                 0, servidor.getArmazenamentoTotalGB());
         servidor.setUsoArmazenamentoGB(novoDisco);
     }

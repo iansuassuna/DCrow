@@ -1,10 +1,14 @@
 package monitoramento;
 
+import arquivo.Campos;
+import servidores.GerenciadorServidores;
 import servidores.Servidor;
 
+import java.io.PrintWriter;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
 
 public class GerenciadorAlertas {
     private final List<Alerta> alertas;
@@ -79,5 +83,35 @@ public class GerenciadorAlertas {
 
     public List<Alerta> getAlertas() {
         return alertas;
+    }
+
+    // Arquivo alertas.txt: id;idServidor;tipo;nivel;dataHora;lido;mensagem
+    public void salvar(PrintWriter saida) {
+        for (Alerta alerta : alertas) {
+            saida.println(alerta.getId() + ";" + alerta.getServidor().getId() + ";" + alerta.getTipo() + ";"
+                    + alerta.getNivel() + ";" + Campos.dataHora(alerta.getDataHora()) + ";" + alerta.foiLido() + ";"
+                    + Campos.texto(alerta.getMensagem()));
+        }
+    }
+
+    public void carregarLinha(Scanner campos, GerenciadorServidores gerenciadorServidores) {
+        int id = campos.nextInt();
+        int idServidor = campos.nextInt();
+        TipoAlerta tipo = TipoAlerta.valueOf(campos.next());
+        NivelAlerta nivel = NivelAlerta.valueOf(campos.next());
+        LocalDateTime dataHora = Campos.lerDataHora(campos);
+        boolean lido = campos.nextBoolean();
+        String mensagem = Campos.lerTexto(campos);
+
+        Servidor servidor = gerenciadorServidores.buscarPorIdIncluindoRemovidos(idServidor);
+        if (servidor == null) {
+            throw new IllegalArgumentException("Servidor " + idServidor + " não encontrado.");
+        }
+        Alerta alerta = new Alerta(id, servidor, tipo, nivel, mensagem, dataHora);
+        if (lido) {
+            alerta.marcarComoLido();
+        }
+        alertas.add(alerta);
+        proximoId = Math.max(proximoId, id + 1);
     }
 }

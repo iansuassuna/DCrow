@@ -1,13 +1,18 @@
 package chamados;
 
+import arquivo.Campos;
+import servidores.GerenciadorServidores;
 import servidores.Servidor;
 import usuarios.Cliente;
+import usuarios.GerenciadorUsuarios;
 import usuarios.Gestor;
 import usuarios.Usuario;
 
+import java.io.PrintWriter;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
 
 public class GerenciadorChamados {
     private final List<Chamado> chamados;
@@ -143,5 +148,71 @@ public class GerenciadorChamados {
         if (texto == null || texto.trim().isEmpty()) {
             throw new ChamadoException(erro);
         }
+    }
+
+    // Arquivo chamados.txt: id;idCliente;idServidor;tipo;status;autoriza;dataAbertura;dataResolucao;assunto
+    public void salvarChamados(PrintWriter saida) {
+        for (Chamado chamado : chamados) {
+            saida.println(chamado.getId() + ";" + Campos.texto(chamado.getCliente().getId()) + ";"
+                    + chamado.getServidor().getId() + ";" + chamado.getTipo() + ";" + chamado.getStatus() + ";"
+                    + chamado.autorizaManutencao() + ";" + Campos.dataHora(chamado.getDataAbertura()) + ";"
+                    + Campos.dataHora(chamado.getDataResolucao()) + ";" + Campos.texto(chamado.getAssunto()));
+        }
+    }
+
+    // Arquivo mensagens.txt: idChamado;idAutor;dataHora;texto
+    public void salvarMensagens(PrintWriter saida) {
+        for (Chamado chamado : chamados) {
+            for (Mensagem mensagem : chamado.getMensagens()) {
+                saida.println(chamado.getId() + ";" + Campos.texto(mensagem.getAutor().getId()) + ";"
+                        + Campos.dataHora(mensagem.getDataHora()) + ";" + Campos.texto(mensagem.getTexto()));
+            }
+        }
+    }
+
+    public void carregarChamado(Scanner campos, GerenciadorUsuarios gerenciadorUsuarios,
+                                GerenciadorServidores gerenciadorServidores) {
+        int id = campos.nextInt();
+        String idCliente = Campos.lerTexto(campos);
+        int idServidor = campos.nextInt();
+        TipoChamado tipo = TipoChamado.valueOf(campos.next());
+        StatusChamado status = StatusChamado.valueOf(campos.next());
+        boolean autoriza = campos.nextBoolean();
+        LocalDateTime dataAbertura = Campos.lerDataHora(campos);
+        LocalDateTime dataResolucao = Campos.lerDataHora(campos);
+        String assunto = Campos.lerTexto(campos);
+
+        Usuario usuario = gerenciadorUsuarios.buscarUsuarioPorId(idCliente);
+        if (!(usuario instanceof Cliente)) {
+            throw new IllegalArgumentException("Cliente " + idCliente + " não encontrado.");
+        }
+        Servidor servidor = gerenciadorServidores.buscarPorIdIncluindoRemovidos(idServidor);
+        if (servidor == null) {
+            throw new IllegalArgumentException("Servidor " + idServidor + " não encontrado.");
+        }
+        if (buscarPorId(id) != null) {
+            throw new IllegalArgumentException("Chamado " + id + " repetido.");
+        }
+        Chamado chamado = new Chamado(id, (Cliente) usuario, servidor, tipo, assunto, autoriza, dataAbertura);
+        chamado.restaurarStatus(status, dataResolucao);
+        chamados.add(chamado);
+        proximoId = Math.max(proximoId, id + 1);
+    }
+
+    public void carregarMensagem(Scanner campos, GerenciadorUsuarios gerenciadorUsuarios) {
+        int idChamado = campos.nextInt();
+        String idAutor = Campos.lerTexto(campos);
+        LocalDateTime dataHora = Campos.lerDataHora(campos);
+        String texto = Campos.lerTexto(campos);
+
+        Chamado chamado = buscarPorId(idChamado);
+        if (chamado == null) {
+            throw new IllegalArgumentException("Chamado " + idChamado + " não encontrado.");
+        }
+        Usuario autor = gerenciadorUsuarios.buscarUsuarioPorId(idAutor);
+        if (autor == null) {
+            throw new IllegalArgumentException("Usuário " + idAutor + " não encontrado.");
+        }
+        chamado.restaurarMensagem(autor, texto, dataHora);
     }
 }

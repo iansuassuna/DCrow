@@ -23,7 +23,7 @@ public class RelatorioFaturamento {
     public double getTotalRecebido() {
         double total = 0;
         for (Pagamento pagamento : pagamentos) {
-            total += pagamento.getValorPago();
+            total += pagamento.getValorLiquido();
         }
         return total;
     }

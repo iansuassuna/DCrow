@@ -41,6 +41,16 @@ public class Chamado {
         mensagens.add(new Mensagem(autor, texto, dataHora));
     }
 
+    // Usados só ao carregar do arquivo: as mensagens e o status voltam como foram salvos.
+    void restaurarMensagem(Usuario autor, String texto, LocalDateTime dataHora) {
+        mensagens.add(new Mensagem(autor, texto, dataHora));
+    }
+
+    void restaurarStatus(StatusChamado status, LocalDateTime dataResolucao) {
+        this.status = status;
+        this.dataResolucao = dataResolucao;
+    }
+
     void iniciarAtendimento() {
         if (status == StatusChamado.ABERTO) {
             status = StatusChamado.EM_ANDAMENTO;

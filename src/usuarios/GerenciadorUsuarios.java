@@ -1,5 +1,8 @@
 package usuarios;
 
+import arquivo.Campos;
+import java.io.PrintWriter;
+import java.util.Scanner;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -66,8 +69,11 @@ public class GerenciadorUsuarios {
     }
 
     public Usuario buscarUsuarioPorEmail(String email) {
+        if (email == null) {
+            return null;
+        }
         for (Usuario usuario : usuarios) {
-            if (usuario.getEmail().equals(email)) {
+            if (usuario.getEmail().equalsIgnoreCase(email.trim())) {
                 return usuario;
             }
         }
@@ -95,8 +101,9 @@ public class GerenciadorUsuarios {
 
     // Métodos para facilitar os cadastros
 
+    // Confere todos os usuários (clientes e gestores): ids repetidos quebrariam o equals e o arquivo de dados.
     private String gerarId() {
-        while (buscarPorId(String.valueOf(proximoId)) != null) {
+        while (buscarUsuarioPorId(String.valueOf(proximoId)) != null) {
             proximoId++;
         }
         return String.valueOf(proximoId++);
@@ -136,5 +143,60 @@ public class GerenciadorUsuarios {
         return texto.replaceAll("\\D", "");
     }
 
+    public Usuario buscarUsuarioPorId(String id) {
+        for (Usuario usuario : usuarios) {
+            if (usuario.getId().equals(id)) {
+                return usuario;
+            }
+        }
+        return null;
+    }
 
+    // Arquivo usuarios.txt: PF/PJ;id;nome;email;senha;documento;saldo  ou  GESTOR;id;nome;email;senha;cargo
+    public void salvar(PrintWriter saida) {
+        for (Usuario usuario : usuarios) {
+            String comum = Campos.texto(usuario.getId()) + ";" + Campos.texto(usuario.getNome()) + ";"
+                    + Campos.texto(usuario.getEmail()) + ";" + Campos.texto(usuario.senha);
+            if (usuario instanceof Gestor) {
+                saida.println("GESTOR;" + comum + ";" + Campos.texto(((Gestor) usuario).getCargo()));
+            } else {
+                Cliente cliente = (Cliente) usuario;
+                String tipo = "PF";
+                if (cliente instanceof PessoaJuridica) {
+                    tipo = "PJ";
+                }
+                saida.println(tipo + ";" + comum + ";" + Campos.texto(cliente.getDocumentoFiscal()) + ";"
+                        + cliente.getSaldoConta());
+            }
+        }
+    }
+
+    public void carregarLinha(Scanner campos) {
+        String tipo = campos.next();
+        String id = Campos.lerTexto(campos);
+        String nome = Campos.lerTexto(campos);
+        String email = Campos.lerTexto(campos);
+        String senha = Campos.lerTexto(campos);
+        if (buscarUsuarioPorId(id) != null) {
+            throw new IllegalArgumentException("Usuário " + id + " repetido.");
+        }
+        if (tipo.equals("GESTOR")) {
+            usuarios.add(new Gestor(id, nome, email, senha, Campos.lerTexto(campos)));
+            return;
+        }
+        String documento = Campos.lerTexto(campos);
+        double saldo = campos.nextDouble();
+        Cliente cliente;
+        if (tipo.equals("PF")) {
+            cliente = new PessoaFisica(id, nome, email, senha, documento);
+        } else if (tipo.equals("PJ")) {
+            cliente = new PessoaJuridica(id, nome, email, senha, documento);
+        } else {
+            throw new IllegalArgumentException("Tipo de usuário desconhecido: " + tipo + ".");
+        }
+        if (saldo > 0) {
+            cliente.creditar(saldo);
+        }
+        usuarios.add(cliente);
+    }
 }

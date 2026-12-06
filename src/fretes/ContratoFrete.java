@@ -28,6 +28,18 @@ public class ContratoFrete {
         this.status = StatusContrato.ORCAMENTO;
     }
 
+    // Usado só ao carregar do arquivo: restaura um contrato já registrado.
+    ContratoFrete(int id, Cliente cliente, Servidor servidor, LocalDate dataInicio, int dias, double valorDiaria,
+                  StatusContrato status) {
+        this.id = id;
+        this.cliente = cliente;
+        this.servidor = servidor;
+        this.dataInicio = dataInicio;
+        this.dias = dias;
+        this.valorDiaria = valorDiaria;
+        this.status = status;
+    }
+
     // ORCAMENTO -> PENDENTE: o cliente confirmou, falta pagar
     void registrar(int id) {
         if (status != StatusContrato.ORCAMENTO) {
@@ -96,7 +108,7 @@ public class ContratoFrete {
             return false;
         }
         LocalDate hoje = LocalDate.now();
-        if (hoje.isAfter(getDataFim())) {
+        if (!hoje.isBefore(getDataFim())) {
             return true;
         } else {
             return false;

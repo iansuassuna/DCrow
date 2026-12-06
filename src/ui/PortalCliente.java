@@ -16,6 +16,8 @@ import pagamentos.Pagamento;
 import pagamentos.PagamentoException;
 import pagamentos.Pix;
 import pagamentos.SaldoConta;
+import persistencia.ArquivoDados;
+import persistencia.PersistenciaException;
 import servidores.GerenciadorServidores;
 import servidores.Servidor;
 import usuarios.Cliente;
@@ -31,12 +33,13 @@ public class PortalCliente {
     private final GerenciadorPagamentos gerenciadorPagamentos;
     private final GerenciadorChamados gerenciadorChamados;
     private final MonitorServidores monitor;
+    private final ArquivoDados arquivoDados;
     private final Autenticador autenticador;
 
     public PortalCliente(Scanner sc, Cliente cliente, GerenciadorServidores gerenciadorServidores,
                          GerenciadorFretes gerenciadorFretes, GerenciadorPagamentos gerenciadorPagamentos,
                          GerenciadorChamados gerenciadorChamados, MonitorServidores monitor,
-                         Autenticador autenticador) {
+                         ArquivoDados arquivoDados, Autenticador autenticador) {
         this.sc = sc;
         this.cliente = cliente;
         this.gerenciadorServidores = gerenciadorServidores;
@@ -44,6 +47,7 @@ public class PortalCliente {
         this.gerenciadorPagamentos = gerenciadorPagamentos;
         this.gerenciadorChamados = gerenciadorChamados;
         this.monitor = monitor;
+        this.arquivoDados = arquivoDados;
         this.autenticador = autenticador;
     }
 
@@ -51,6 +55,7 @@ public class PortalCliente {
         boolean rodando = true;
         while (rodando) {
             monitor.executarCiclo();
+            salvarDados();
             int expirados = gerenciadorPagamentos.expirarVencidos();
             int contratosEncerrados = gerenciadorFretes.encerrarVencidos();
             if (contratosEncerrados > 0) {
@@ -395,6 +400,14 @@ public class PortalCliente {
         } else if (acao == 2) {
             gerenciadorChamados.alterarAutorizacao(chamado, cliente, !chamado.autorizaManutencao());
             System.out.println("Autorização atualizada.");
+        }
+    }
+
+    private void salvarDados() {
+        try {
+            arquivoDados.salvar();
+        } catch (PersistenciaException pe) {
+            System.out.println("[!] Não foi possível salvar os dados: " + pe.getMessage());
         }
     }
 }
