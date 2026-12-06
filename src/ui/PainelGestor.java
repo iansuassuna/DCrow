@@ -736,11 +736,42 @@ public class PainelGestor {
     }
 
     private void gerenciarUsuarios(){
+        boolean noMenu = true;
+        while(noMenu){
+            int opcao = Console.lerInteiro(sc, "1 - Cadastrar Usuário\n" +
+                    "2 - Listar Usuários\n" +
+                    "3 - Procurar Usuário\n");
 
+            switch(opcao){
+                case 1:
+                    cadastrarUsuario();
+                    break;
+
+                case 2:
+                    listarUsuarios();
+                    break;
+
+                case 3:
+                    procurarUsuario();
+                    break;
+
+            }
+        }
 
     }
 
     private void cadastrarUsuario(){
+
+
+    }
+
+    private void listarUsuarios(){
+
+
+    }
+
+    private void procurarUsuario(){
+
 
 
     }
