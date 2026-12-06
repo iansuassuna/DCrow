@@ -90,4 +90,16 @@ public class ContratoFrete {
     public boolean estaPendente() { return status == StatusContrato.PENDENTE; }
     // Contratos que geraram receita (pagos)
     public boolean foiPago() { return status == StatusContrato.ATIVO || status == StatusContrato.ENCERRADO; }
+
+    public boolean estaVencido() {
+        if (this.status != StatusContrato.ATIVO) {
+            return false;
+        }
+        LocalDate hoje = LocalDate.now();
+        if (hoje.isAfter(getDataFim())) {
+            return true;
+        } else {
+            return false;
+        }
+    }
 }

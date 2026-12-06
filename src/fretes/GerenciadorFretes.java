@@ -56,6 +56,17 @@ public class GerenciadorFretes {
         contrato.encerrar();
         contrato.getServidor().liberar();
     }
+    public int encerrarVencidos() {
+        int encerrados = 0;
+        for (ContratoFrete contrato : contratos) {
+            if (contrato.estaVencido()) {
+                contrato.encerrar();
+                contrato.getServidor().liberar();
+                encerrados++;
+            }
+        }
+        return encerrados;
+    }
 
     public List<ContratoFrete> listarContratosPor(Cliente cliente) {
         List<ContratoFrete> resultado = new ArrayList<>();
