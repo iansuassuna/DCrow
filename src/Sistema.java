@@ -58,29 +58,46 @@ public class Sistema {
         }
 
         Scanner sc = new Scanner(System.in);
-        System.out.println("Digite e-mail: ");
-        String email = sc.next();
-        System.out.println("Digite senha: ");
-        String senha = sc.next();
+        boolean sistemaAtivo = true;
 
-        Usuario usuario;
-        try {
-            usuario = autenticador.login(email, senha);
-            System.out.println("Bem-vindo(a), " + usuario.getNome() + "!");
-        } catch (AutenticacaoException ae) {
-            System.out.println(ae.getMessage() + " Saindo...");
-            return;
-        }
+        while (sistemaAtivo) {
+            gerenciadorFretes.encerrarVencidos();
+            gerenciadorPagamentos.expirarVencidos();
 
-        if (usuario instanceof Gestor) {
-            PainelGestor painel = new PainelGestor(sc, (Gestor) usuario, gerenciadorServidores, gerenciadorUsuarios,
-                    gerenciadorFretes, gerenciadorPagamentos, gerenciadorAlertas, monitor, controleRemoto, geradorRelatorios,
-                    gerenciadorChamados, autenticador);
-            painel.executar();
-        } else {
-            PortalCliente portal = new PortalCliente(sc, (Cliente) usuario, gerenciadorServidores,
-                    gerenciadorFretes, gerenciadorPagamentos, gerenciadorChamados, monitor, autenticador);
-            portal.executar();
+            System.out.println("\n=== DCROW ===");
+            System.out.println("1- Entrar");
+            System.out.println("0- Sair");
+            int opcao = ui.Console.lerInteiro(sc, "Escolha uma opção: ");
+
+            if (opcao == 0) {
+                System.out.println("Encerrando o sistema...");
+                sistemaAtivo = false;
+            } else if (opcao == 1) {
+                System.out.print("Digite e-mail: ");
+                String email = sc.next();
+                System.out.print("Digite senha: ");
+                String senha = sc.next();
+
+                try {
+                    Usuario usuario = autenticador.login(email, senha);
+                    System.out.println("Bem-vindo(a), " + usuario.getNome() + "!");
+
+                    if (usuario instanceof Gestor) {
+                        PainelGestor painel = new PainelGestor(sc, (Gestor) usuario, gerenciadorServidores, gerenciadorUsuarios,
+                                gerenciadorFretes, gerenciadorPagamentos, gerenciadorAlertas, monitor, controleRemoto, geradorRelatorios,
+                                gerenciadorChamados, autenticador);
+                        painel.executar();
+                    } else {
+                        PortalCliente portal = new PortalCliente(sc, (Cliente) usuario, gerenciadorServidores,
+                                gerenciadorFretes, gerenciadorPagamentos, gerenciadorChamados, monitor, autenticador);
+                        portal.executar();
+                    }
+                } catch (AutenticacaoException ae) {
+                    System.out.println("Erro ao entrar: " + ae.getMessage());
+                }
+            } else {
+                System.out.println("Opção inválida!");
+            }
         }
     }
 }
