@@ -126,10 +126,29 @@ public class GerenciadorPagamentos {
         double total = 0;
         for (Pagamento pagamento : pagamentos) {
             if (pagamento.getStatus() == StatusPagamento.APROVADO) {
-                total += pagamento.getValorPago();
+                total += pagamento.getValorLiquido();
             }
         }
         return total;
+    }
+
+    // Devolve parte do valor ao saldo do cliente e registra no pagamento, para os relatórios descontarem.
+    public void estornar(ContratoFrete contrato, double valor) {
+        if (valor <= 0) {
+            return;
+        }
+        Pagamento aprovado = null;
+        for (Pagamento pagamento : pagamentos) {
+            if (pagamento.getContrato().getId() == contrato.getId()
+                    && pagamento.getStatus() == StatusPagamento.APROVADO) {
+                aprovado = pagamento;
+            }
+        }
+        if (aprovado == null) {
+            throw new IllegalStateException("O contrato " + contrato.getId() + " não tem pagamento aprovado.");
+        }
+        aprovado.registrarEstorno(valor);
+        contrato.getCliente().creditar(valor);
     }
 
     public List<Pagamento> getPagamentos() {

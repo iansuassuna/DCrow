@@ -36,12 +36,22 @@ public class MonitorServidores {
         servidor.registrarLeitura(servidor.getUsoCpu(), servidor.getUsoMemoriaRAM(), temperatura);
         avaliar(servidor);
     }
-
+    public void simularFalha(Servidor servidor) {
+        servidor.registrarFalha();
+        String mensagem = "Falha crítica detectada no hardware do servidor #" + servidor.getId() + ".";
+        if (servidor.getCliente() != null) {
+            mensagem += " Cliente afetado: " + servidor.getCliente().getNome() + ".";
+        }
+        gerenciadorAlertas.registrar(servidor, TipoAlerta.FALHA_HARDWARE, NivelAlerta.CRITICO, mensagem);
+    }
     public void avaliar(Servidor servidor) {
         if (!servidor.estaLigado()) {
             return;
         }
-
+        if (servidor.getPercentualArmazenamento() > LIMITE_SOBRECARGA) {
+            registrarSeNovo(servidor, TipoAlerta.DISCO_CHEIO, NivelAlerta.AVISO,
+                    "Uso de disco em " + formatar(servidor.getPercentualArmazenamento()) + "%.");
+        }
         if (servidor.getTemperatura() >= TEMPERATURA_DESLIGAMENTO) {
             servidor.desligarEmergencia();
             String mensagem = "Temperatura de " + formatar(servidor.getTemperatura())
@@ -87,6 +97,10 @@ public class MonitorServidores {
                 0, servidor.getMemoriaRAMGB());
         double temperatura = servidor.getTemperaturaBase() + cpu * 0.5 + variacao(4);
         servidor.registrarLeitura(cpu, ram, temperatura);
+        // Disco varia até 2% da capacidade total para cima ou para baixo a cada ciclo
+        double novoDisco = limitar(servidor.getUsoArmazenamentoGB() + variacao(servidor.getArmazenamentoTotalGB() * 0.02),
+                0, servidor.getArmazenamentoTotalGB());
+        servidor.setUsoArmazenamentoGB(novoDisco);
     }
 
     // Número aleatório entre -maximo e +maximo

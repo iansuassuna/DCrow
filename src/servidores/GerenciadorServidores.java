@@ -128,36 +128,33 @@ public class GerenciadorServidores {
         return null;
     }
 
-    public Servidor criarServidorDedicado(String modeloCpu, double usoArmazenamento, double usoMemoria, double usoCpu, double armazenamentoTotalGB,
-                                      double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB){
-        Servidor servidor = new ServidorDedicado(modeloCpu, usoArmazenamento, usoMemoria, usoCpu, armazenamentoTotalGB,
-                usoMemoriaRAM, estado, sistemaOperacional, armazenamentoGB, memoriaRAMGB);
+    public Servidor criarServidorDedicado(String modeloCpu, double usoArmazenamento, double usoCpu, double armazenamentoTotalGB,
+                                          double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double memoriaRAMGB) {
+        Servidor servidor = new ServidorDedicado(modeloCpu, usoArmazenamento, usoCpu, armazenamentoTotalGB,
+                usoMemoriaRAM, estado, sistemaOperacional, memoriaRAMGB);
         registrar(servidor);
         return servidor;
     }
 
-    public Servidor criarServidorGPU(String modeloCpu, double usoArmazenamento, double usoMemoria, double usoCpu, double armazenamentoTotalGB,
-                                 double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB,
-                                 int quantidadeGPUs, String modeloGPU, double memoriaVRAM, int nucleosCUDA, double potenciaMaxima){
-
-        Servidor servidor = new ServidorGPU(
-                modeloCpu,usoArmazenamento,usoMemoria,usoCpu,armazenamentoTotalGB,usoMemoriaRAM,estado,sistemaOperacional,
-                armazenamentoGB,memoriaRAMGB,quantidadeGPUs,modeloGPU,memoriaVRAM,nucleosCUDA,potenciaMaxima);
+    public Servidor criarServidorGPU(String modeloCpu, double usoArmazenamento, double usoCpu, double armazenamentoTotalGB,
+                                     double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double memoriaRAMGB,
+                                     int quantidadeGPUs, String modeloGPU, double memoriaVRAM, int nucleosCUDA, double potenciaMaxima) {
+        Servidor servidor = new ServidorGPU(modeloCpu, usoArmazenamento, usoCpu, armazenamentoTotalGB,
+                usoMemoriaRAM, estado, sistemaOperacional, memoriaRAMGB,
+                quantidadeGPUs, modeloGPU, memoriaVRAM, nucleosCUDA, potenciaMaxima);
         registrar(servidor);
         return servidor;
     }
 
-    public Servidor criarServidorStorage(String modeloCpu, double usoArmazenamento, double usoMemoria, double usoCpu, double armazenamentoTotalGB,
-                                     double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB,
-                                     int qtdDiscos, String tipoDisco, String nivelRaid, double iopsMaximo, double capacidadeUtilDisponivel){
-
-        Servidor servidor = new ServidorStorage(modeloCpu,usoArmazenamento,usoMemoria,usoCpu,armazenamentoTotalGB,
-                usoMemoriaRAM,estado,sistemaOperacional,armazenamentoGB,memoriaRAMGB,qtdDiscos,tipoDisco,nivelRaid,iopsMaximo,capacidadeUtilDisponivel);
+    public Servidor criarServidorStorage(String modeloCpu, double usoArmazenamento, double usoCpu, double armazenamentoTotalGB,
+                                         double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double memoriaRAMGB,
+                                         int qtdDiscos, String tipoDisco, String nivelRaid, double iopsMaximo, double capacidadeUtilDisponivel) {
+        Servidor servidor = new ServidorStorage(modeloCpu, usoArmazenamento, usoCpu, armazenamentoTotalGB,
+                usoMemoriaRAM, estado, sistemaOperacional, memoriaRAMGB,
+                qtdDiscos, tipoDisco, nivelRaid, iopsMaximo, capacidadeUtilDisponivel);
         registrar(servidor);
         return servidor;
-
     }
-
     // Para remover pelo painel use ControleRemoto.removerServidor, que aplica a RN02.
     public void removerServidor(Servidor servidor) {
         if (servidor.getRack() != null) {

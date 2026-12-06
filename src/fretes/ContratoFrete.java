@@ -2,7 +2,7 @@ package fretes;
 
 import servidores.Servidor;
 import usuarios.Cliente;
-
+import java.time.temporal.ChronoUnit;
 import java.time.LocalDate;
 
 public class ContratoFrete {
@@ -90,4 +90,28 @@ public class ContratoFrete {
     public boolean estaPendente() { return status == StatusContrato.PENDENTE; }
     // Contratos que geraram receita (pagos)
     public boolean foiPago() { return status == StatusContrato.ATIVO || status == StatusContrato.ENCERRADO; }
+
+    public boolean estaVencido() {
+        if (this.status != StatusContrato.ATIVO) {
+            return false;
+        }
+        LocalDate hoje = LocalDate.now();
+        if (!hoje.isBefore(getDataFim())) {
+            return true;
+        } else {
+            return false;
+        }
+    }
+    public double calcularEstorno() {
+        if (this.status != StatusContrato.ATIVO) {
+            return 0;
+        }
+        LocalDate hoje = LocalDate.now();
+        long diasRestantes = ChronoUnit.DAYS.between(hoje, getDataFim());
+        if (diasRestantes <= 0) {
+            return 0;
+        }
+        double valorPorDia = getValorTotal() / dias;
+        return valorPorDia * diasRestantes;
+    }
 }

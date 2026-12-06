@@ -56,6 +56,17 @@ public class GerenciadorFretes {
         contrato.encerrar();
         contrato.getServidor().liberar();
     }
+    public int encerrarVencidos() {
+        int encerrados = 0;
+        for (ContratoFrete contrato : contratos) {
+            if (contrato.estaVencido()) {
+                contrato.encerrar();
+                contrato.getServidor().liberar();
+                encerrados++;
+            }
+        }
+        return encerrados;
+    }
 
     public List<ContratoFrete> listarContratosPor(Cliente cliente) {
         List<ContratoFrete> resultado = new ArrayList<>();
@@ -116,5 +127,15 @@ public class GerenciadorFretes {
             throw new FreteException("Servidor indisponível para frete (status: " + servidor.getStatus()
                     + ", estado: " + servidor.getEstado() + ").");
         }
+    }
+
+    public List<ContratoFrete> listarPorCliente(Cliente cliente) {
+        List<ContratoFrete> resultado = new ArrayList<>();
+        for (ContratoFrete contrato : contratos) {
+            if (contrato.getCliente().equals(cliente)) {
+                resultado.add(contrato);
+            }
+        }
+        return resultado;
     }
 }

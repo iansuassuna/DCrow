@@ -25,7 +25,7 @@ public abstract class Usuario {
     }
 
     // Dois usuários são o mesmo se tiverem o mesmo id,
-    // mesmo que sejam objetos diferentes na memória (ex.: carregados de arquivo).
+    // mesmo que sejam objetos diferentes na memória.
     @Override
     public boolean equals(Object o) {
         if (this == o) {

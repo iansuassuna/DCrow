@@ -52,6 +52,10 @@ public class PortalCliente {
         while (rodando) {
             monitor.executarCiclo();
             int expirados = gerenciadorPagamentos.expirarVencidos();
+            int contratosEncerrados = gerenciadorFretes.encerrarVencidos();
+            if (contratosEncerrados > 0) {
+                System.out.println(contratosEncerrados + " contrato(s) vencido(s): encerrado(s) e servidor(es) liberado(s).");
+            }
             if (expirados > 0) {
                 System.out.println(expirados + " cobrança(s) vencida(s): contrato(s) cancelado(s) e servidor(es) liberado(s).");
             }
