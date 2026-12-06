@@ -9,7 +9,7 @@ public class ServidorGPU extends Servidor{
     private double potenciaMaxima = 0.0;
 
     public ServidorGPU(String modeloCpu, double usoArmazenamento, double usoMemoria, double usoCpu, double armazenamentoTotalGB, double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB, int quantidadeGPUs, String modeloGPU, double memoriaVRAM, int nucleosCUDA, double potenciaMaxima) {
-        super(modeloCpu, usoArmazenamento, usoMemoria, usoCpu, armazenamentoTotalGB, usoMemoriaRAM, estado, sistemaOperacional, armazenamentoGB, memoriaRAMGB);
+        super(modeloCpu, usoArmazenamento, usoCpu, armazenamentoTotalGB, usoMemoriaRAM, estado, sistemaOperacional, memoriaRAMGB);
         this.quantidadeGPUs = quantidadeGPUs;
         this.modeloGPU = modeloGPU;
         this.memoriaVRAM = memoriaVRAM;

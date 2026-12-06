@@ -20,7 +20,7 @@ public abstract class Servidor {
     protected double valorDiaria = 0;
     private Rack rack;
 
-    public Servidor(String modeloCpu, double usoArmazenamento, double usoMemoria, double usoCpu, double armazenamentoTotalGB, double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double armazenamentoGB, double memoriaRAMGB) {
+    public Servidor(String modeloCpu, double usoArmazenamento, double usoCpu, double armazenamentoTotalGB, double usoMemoriaRAM, EstadoOperacional estado, String sistemaOperacional, double memoriaRAMGB) {
         if (armazenamentoTotalGB <= 0 || memoriaRAMGB <= 0) {
             throw new IllegalArgumentException("Capacidade de RAM e armazenamento devem ser maiores que zero.");
         }
