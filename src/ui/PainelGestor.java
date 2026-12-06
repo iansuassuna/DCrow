@@ -348,7 +348,7 @@ public class PainelGestor {
     private void gerenciarInventario() {
         boolean noInventario = true;
         while (noInventario) {
-            System.out.print("1- Listar por rack\n2- Cadastrar rack\n3- Cadastrar servidor\n4- Alterar diária\n"
+            System.out.print("1- Listar por rack\n2- Cadastrar rack\n3- Cadastrar servidor\n4- Atualizar servidor\n"
                     + "5- Mover servidor de rack\n6- Remover servidor\n7- Remover rack\n0- Voltar\n");
             int opcao = Console.lerInteiro(sc, "Escolha: ");
             try {
@@ -363,7 +363,7 @@ public class PainelGestor {
                         cadastrarServidor();
                         break;
                     case 4:
-                        alterarDiaria();
+                        atualizarServidor();
                         break;
                     case 5:
                         moverServidor();
@@ -463,16 +463,16 @@ public class PainelGestor {
 
         Servidor servidor;
         if (tipo == 1) {
-            servidor = new ServidorDedicado(modeloCpu, 0, 0, 0, armazenamentoGB, 0,
-                    EstadoOperacional.LIGADO, sistemaOperacional, armazenamentoGB, memoriaRAMGB);
+            servidor = new ServidorDedicado(modeloCpu, 0, 0, armazenamentoGB, 0,
+                    EstadoOperacional.LIGADO, sistemaOperacional, memoriaRAMGB);
         } else if (tipo == 2) {
             int quantidadeGPUs = Console.lerInteiro(sc, "Quantidade de GPUs: ");
             String modeloGPU = Console.lerTexto(sc, "Modelo da GPU: ");
             double memoriaVRAM = Console.lerDecimal(sc, "VRAM por GPU (GB): ");
             int nucleosCUDA = Console.lerInteiro(sc, "Núcleos CUDA: ");
             double potenciaMaxima = Console.lerDecimal(sc, "Potência máxima (W): ");
-            servidor = new ServidorGPU(modeloCpu, 0, 0, 0, armazenamentoGB, 0,
-                    EstadoOperacional.LIGADO, sistemaOperacional, armazenamentoGB, memoriaRAMGB,
+            servidor = new ServidorGPU(modeloCpu, 0, 0, armazenamentoGB, 0,
+                    EstadoOperacional.LIGADO, sistemaOperacional, memoriaRAMGB,
                     quantidadeGPUs, modeloGPU, memoriaVRAM, nucleosCUDA, potenciaMaxima);
         } else {
             int quantidadeDiscos = Console.lerInteiro(sc, "Quantidade de discos: ");
@@ -480,11 +480,10 @@ public class PainelGestor {
             String nivelRaid = Console.lerTexto(sc, "Nível de RAID (ex.: RAID 10): ");
             double iopsMaximo = Console.lerDecimal(sc, "IOPS máximo: ");
             double capacidadeUtil = Console.lerDecimal(sc, "Capacidade útil (GB): ");
-            servidor = new ServidorStorage(modeloCpu, 0, 0, 0, armazenamentoGB, 0,
-                    EstadoOperacional.LIGADO, sistemaOperacional, armazenamentoGB, memoriaRAMGB,
+            servidor = new ServidorStorage(modeloCpu, 0, 0, armazenamentoGB, 0,
+                    EstadoOperacional.LIGADO, sistemaOperacional, memoriaRAMGB,
                     quantidadeDiscos, tipoDisco, nivelRaid, iopsMaximo, capacidadeUtil);
         }
-
         try {
             servidor.setValorDiaria(diaria);
         } catch (IllegalArgumentException iae) {
@@ -500,18 +499,76 @@ public class PainelGestor {
         System.out.println("Servidor #" + servidor.getId() + " cadastrado no rack " + rack.getNome() + ".");
     }
 
-    private void alterarDiaria() {
+    private void atualizarServidor() {
         Servidor servidor = escolherServidor();
         if (servidor == null) {
             return;
         }
-        System.out.println("Diária atual: " + Console.formatarValor(servidor.getValorDiaria()));
-        double novaDiaria = Console.lerDecimal(sc, "Nova diária (R$): ");
+
+        System.out.println("Editando: " + Console.descreverServidor(servidor));
+        System.out.println("1- Valor da diária (atual: " + Console.formatarValor(servidor.getValorDiaria()) + ")");
+        System.out.println("2- Modelo da CPU (atual: " + servidor.getModeloCpu() + ")");
+        System.out.println("3- Memória RAM (atual: " + servidor.getMemoriaRAMGB() + " GB)");
+        System.out.println("4- Armazenamento total (atual: " + servidor.getArmazenamentoTotalGB() + " GB)");
+
+        if (servidor instanceof ServidorGPU) {
+            System.out.println("5- Especificações de GPU");
+        } else if (servidor instanceof ServidorStorage) {
+            System.out.println("5- Especificações de Storage");
+        }
+        System.out.println("0- Voltar");
+
+        int opcao = Console.lerInteiro(sc, "O que deseja editar? ");
         try {
-            servidor.setValorDiaria(novaDiaria);
-            System.out.println("Diária alterada. Contratos já feitos mantêm o valor antigo.");
+            switch (opcao) {
+                case 1:
+                    double novaDiaria = Console.lerDecimal(sc, "Nova diária (R$): ");
+                    servidor.setValorDiaria(novaDiaria);
+                    System.out.println("Diária atualizada! Contratos antigos mantêm o valor anterior.");
+                    break;
+                case 2:
+                    String novaCpu = Console.lerTexto(sc, "Novo modelo de CPU: ");
+                    servidor.setModeloCpu(novaCpu);
+                    System.out.println("CPU atualizada!");
+                    break;
+                case 3:
+                    double novaRam = Console.lerDecimal(sc, "Nova capacidade de RAM (GB): ");
+                    servidor.setMemoriaRAMGB(novaRam);
+                    System.out.println("RAM atualizada!");
+                    break;
+                case 4:
+                    double novoDisco = Console.lerDecimal(sc, "Novo armazenamento total (GB): ");
+                    servidor.setArmazenamentoTotalGB(novoDisco);
+                    System.out.println("Armazenamento atualizado!");
+                    break;
+                case 5:
+                    if (servidor instanceof ServidorGPU) {
+                        ServidorGPU gpu = (ServidorGPU) servidor;
+                        gpu.setQuantidadeGPUs(Console.lerInteiro(sc, "Nova quantidade de GPUs: "));
+                        gpu.setModeloGPU(Console.lerTexto(sc, "Novo modelo da GPU: "));
+                        gpu.setMemoriaVRAM(Console.lerDecimal(sc, "Nova VRAM por GPU (GB): "));
+                        gpu.setNucleosCUDA(Console.lerInteiro(sc, "Novos núcleos CUDA: "));
+                        gpu.setPotenciaMaxima(Console.lerDecimal(sc, "Nova potência máxima (W): "));
+                        System.out.println("Especificações de GPU atualizadas!");
+                    } else if (servidor instanceof ServidorStorage) {
+                        ServidorStorage storage = (ServidorStorage) servidor;
+                        storage.setQtdDiscos(Console.lerInteiro(sc, "Nova quantidade de discos: "));
+                        storage.setTipoDisco(Console.lerTexto(sc, "Novo tipo de disco: "));
+                        storage.setNivelRaid(Console.lerTexto(sc, "Novo nível de RAID: "));
+                        storage.setIopsMaximo(Console.lerDecimal(sc, "Novo IOPS máximo: "));
+                        storage.setCapacidadeUtilDisponivel(Console.lerDecimal(sc, "Nova capacidade útil (GB): "));
+                        System.out.println("Especificações de Storage atualizadas!");
+                    } else {
+                        System.out.println("Opção inválida!");
+                    }
+                    break;
+                case 0:
+                    break;
+                default:
+                    System.out.println("Opção inválida!");
+            }
         } catch (IllegalArgumentException iae) {
-            System.out.println(iae.getMessage());
+            System.out.println("Erro ao atualizar: " + iae.getMessage());
         }
     }
 

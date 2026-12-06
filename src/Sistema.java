@@ -41,9 +41,9 @@ public class Sistema {
         joao.creditar(2000);
         gerenciadorUsuarios.adicionarUsuario(joao);
         gerenciadorUsuarios.adicionarUsuario(new Gestor("2", "Maria", "maria@dcrow.com", "admin", "Administrador"));
-        Servidor dedicado = gerenciadorServidores.criarServidorDedicado("Intel Xeon E5-2670", 50, 16, 20, 1000, 8, EstadoOperacional.LIGADO, "Linux", 1000, 16);
-        Servidor gpu = gerenciadorServidores.criarServidorGPU("AMD Ryzen 9 5900X", 100, 32, 30, 2000, 16, EstadoOperacional.LIGADO, "Windows", 2000, 32, 2, "NVIDIA RTX 3090", 24, 10496, 350);
-        Servidor storage = gerenciadorServidores.criarServidorStorage("Intel Core i9-10900K", 200, 64, 40, 4000, 32, EstadoOperacional.LIGADO, "Linux", 4000, 64, 4, "SSD", "RAID 10", 100000, 2000);
+        Servidor dedicado = gerenciadorServidores.criarServidorDedicado("Intel Xeon E5-2670", 50, 20, 1000, 8, EstadoOperacional.LIGADO, "Linux", 16);
+        Servidor gpu = gerenciadorServidores.criarServidorGPU("AMD Ryzen 9 5900X", 100, 30, 2000, 16, EstadoOperacional.LIGADO, "Windows", 32, 2, "NVIDIA RTX 3090", 24, 10496, 350);
+        Servidor storage = gerenciadorServidores.criarServidorStorage("Intel Core i9-10900K", 200, 40, 4000, 32, EstadoOperacional.LIGADO, "Linux", 64, 4, "SSD", "RAID 10", 100000, 2000);
         dedicado.setValorDiaria(150);
         gpu.setValorDiaria(500);
         storage.setValorDiaria(200);
