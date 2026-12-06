@@ -230,13 +230,13 @@ public abstract class Servidor {
     }
 
     public double getArmazenamentoTotalGB() {
+        if (armazenamentoTotalGB <= 0 || armazenamentoTotalGB < usoArmazenamentoGB) {
+            throw new IllegalArgumentException("Capacidade de armazenamento inválida ou menor que o uso atual.");
+        }
         return armazenamentoTotalGB;
     }
 
     public void setArmazenamentoTotalGB(double armazenamentoTotalGB) {
-        if (armazenamentoTotalGB <= 0 || armazenamentoTotalGB < usoArmazenamentoGB) {
-            throw new IllegalArgumentException("Capacidade de armazenamento inválida ou menor que o uso atual.");
-        }
         this.armazenamentoTotalGB = armazenamentoTotalGB;
     }
 
@@ -283,13 +283,13 @@ public abstract class Servidor {
     }
 
     public double getUsoArmazenamentoGB() {
+        if (usoArmazenamentoGB < 0 || usoArmazenamentoGB > armazenamentoTotalGB) {
+            throw new IllegalArgumentException("Uso de armazenamento deve estar entre 0 e " + armazenamentoTotalGB + "GB.");
+        }
         return usoArmazenamentoGB;
     }
 
     public void setUsoArmazenamentoGB(double usoArmazenamentoGB) {
-        if (usoArmazenamentoGB < 0 || usoArmazenamentoGB > armazenamentoTotalGB) {
-            throw new IllegalArgumentException("Uso de armazenamento deve estar entre 0 e " + armazenamentoTotalGB + "GB.");
-        }
         this.usoArmazenamentoGB = usoArmazenamentoGB;
     }
 

@@ -15,7 +15,6 @@ import monitoramento.RegistroHistorico;
 import fretes.ContratoFrete;
 import pagamentos.GerenciadorPagamentos;
 import pagamentos.Pagamento;
-import pagamentos.StatusPagamento;
 import relatorios.GeradorRelatorios;
 import relatorios.RelatorioErrosCriticos;
 import relatorios.RelatorioException;
@@ -33,7 +32,6 @@ import servidores.StatusServidor;
 import usuarios.Cliente;
 import usuarios.Gestor;
 import usuarios.GerenciadorUsuarios;
-import usuarios.Usuario;
 import usuarios.UsuarioException;
 
 import java.time.LocalDate;
@@ -79,10 +77,9 @@ public class PainelGestor {
         this.autenticador = autenticador;
     }
 
-    public void executar() {
+    public void executar() throws UsuarioException {
         boolean rodando = true;
         while (rodando) {
-            gerenciadorFretes.encerrarVencidos();
             gerenciadorPagamentos.expirarVencidos();
             int novosAlertas = monitor.executarCiclo();
             imprimirResumo();
@@ -467,32 +464,32 @@ public class PainelGestor {
         double diaria = Console.lerDecimal(sc, "Valor da diária (R$): ");
 
         Servidor servidor;
+        if (tipo == 1) {
+            servidor = new ServidorDedicado(modeloCpu, 0, 0, armazenamentoGB, 0,
+                    EstadoOperacional.LIGADO, sistemaOperacional, memoriaRAMGB);
+        } else if (tipo == 2) {
+            int quantidadeGPUs = Console.lerInteiro(sc, "Quantidade de GPUs: ");
+            String modeloGPU = Console.lerTexto(sc, "Modelo da GPU: ");
+            double memoriaVRAM = Console.lerDecimal(sc, "VRAM por GPU (GB): ");
+            int nucleosCUDA = Console.lerInteiro(sc, "Núcleos CUDA: ");
+            double potenciaMaxima = Console.lerDecimal(sc, "Potência máxima (W): ");
+            servidor = new ServidorGPU(modeloCpu, 0, 0, armazenamentoGB, 0,
+                    EstadoOperacional.LIGADO, sistemaOperacional, memoriaRAMGB,
+                    quantidadeGPUs, modeloGPU, memoriaVRAM, nucleosCUDA, potenciaMaxima);
+        } else {
+            int quantidadeDiscos = Console.lerInteiro(sc, "Quantidade de discos: ");
+            String tipoDisco = Console.lerTexto(sc, "Tipo de disco (ex.: SSD): ");
+            String nivelRaid = Console.lerTexto(sc, "Nível de RAID (ex.: RAID 10): ");
+            double iopsMaximo = Console.lerDecimal(sc, "IOPS máximo: ");
+            double capacidadeUtil = Console.lerDecimal(sc, "Capacidade útil (GB): ");
+            servidor = new ServidorStorage(modeloCpu, 0, 0, armazenamentoGB, 0,
+                    EstadoOperacional.LIGADO, sistemaOperacional, memoriaRAMGB,
+                    quantidadeDiscos, tipoDisco, nivelRaid, iopsMaximo, capacidadeUtil);
+        }
         try {
-            if (tipo == 1) {
-                servidor = new ServidorDedicado(modeloCpu, 0, 0, armazenamentoGB, 0,
-                        EstadoOperacional.LIGADO, sistemaOperacional, memoriaRAMGB);
-            } else if (tipo == 2) {
-                int quantidadeGPUs = Console.lerInteiro(sc, "Quantidade de GPUs: ");
-                String modeloGPU = Console.lerTexto(sc, "Modelo da GPU: ");
-                double memoriaVRAM = Console.lerDecimal(sc, "VRAM por GPU (GB): ");
-                int nucleosCUDA = Console.lerInteiro(sc, "Núcleos CUDA: ");
-                double potenciaMaxima = Console.lerDecimal(sc, "Potência máxima (W): ");
-                servidor = new ServidorGPU(modeloCpu, 0, 0, armazenamentoGB, 0,
-                        EstadoOperacional.LIGADO, sistemaOperacional, memoriaRAMGB,
-                        quantidadeGPUs, modeloGPU, memoriaVRAM, nucleosCUDA, potenciaMaxima);
-            } else {
-                int quantidadeDiscos = Console.lerInteiro(sc, "Quantidade de discos: ");
-                String tipoDisco = Console.lerTexto(sc, "Tipo de disco (ex.: SSD): ");
-                String nivelRaid = Console.lerTexto(sc, "Nível de RAID (ex.: RAID 10): ");
-                double iopsMaximo = Console.lerDecimal(sc, "IOPS máximo: ");
-                double capacidadeUtil = Console.lerDecimal(sc, "Capacidade útil (GB): ");
-                servidor = new ServidorStorage(modeloCpu, 0, 0, armazenamentoGB, 0,
-                        EstadoOperacional.LIGADO, sistemaOperacional, memoriaRAMGB,
-                        quantidadeDiscos, tipoDisco, nivelRaid, iopsMaximo, capacidadeUtil);
-            }
             servidor.setValorDiaria(diaria);
         } catch (IllegalArgumentException iae) {
-            System.out.println("Operação recusada: " + iae.getMessage());
+            System.out.println(iae.getMessage());
             return;
         }
 
@@ -548,22 +545,20 @@ public class PainelGestor {
                     break;
                 case 5:
                     if (servidor instanceof ServidorGPU) {
-                        int quantidadeGPUs = Console.lerInteiro(sc, "Nova quantidade de GPUs: ");
-                        String modeloGPU = Console.lerTexto(sc, "Novo modelo da GPU: ");
-                        double memoriaVRAM = Console.lerDecimal(sc, "Nova VRAM por GPU (GB): ");
-                        int nucleosCUDA = Console.lerInteiro(sc, "Novos núcleos CUDA: ");
-                        double potenciaMaxima = Console.lerDecimal(sc, "Nova potência máxima (W): ");
-                        ((ServidorGPU) servidor).atualizarEspecificacoes(quantidadeGPUs, modeloGPU, memoriaVRAM,
-                                nucleosCUDA, potenciaMaxima);
+                        ServidorGPU gpu = (ServidorGPU) servidor;
+                        gpu.setQuantidadeGPUs(Console.lerInteiro(sc, "Nova quantidade de GPUs: "));
+                        gpu.setModeloGPU(Console.lerTexto(sc, "Novo modelo da GPU: "));
+                        gpu.setMemoriaVRAM(Console.lerDecimal(sc, "Nova VRAM por GPU (GB): "));
+                        gpu.setNucleosCUDA(Console.lerInteiro(sc, "Novos núcleos CUDA: "));
+                        gpu.setPotenciaMaxima(Console.lerDecimal(sc, "Nova potência máxima (W): "));
                         System.out.println("Especificações de GPU atualizadas!");
                     } else if (servidor instanceof ServidorStorage) {
-                        int qtdDiscos = Console.lerInteiro(sc, "Nova quantidade de discos: ");
-                        String tipoDisco = Console.lerTexto(sc, "Novo tipo de disco: ");
-                        String nivelRaid = Console.lerTexto(sc, "Novo nível de RAID: ");
-                        double iopsMaximo = Console.lerDecimal(sc, "Novo IOPS máximo: ");
-                        double capacidadeUtil = Console.lerDecimal(sc, "Nova capacidade útil (GB): ");
-                        ((ServidorStorage) servidor).atualizarEspecificacoes(qtdDiscos, tipoDisco, nivelRaid,
-                                iopsMaximo, capacidadeUtil);
+                        ServidorStorage storage = (ServidorStorage) servidor;
+                        storage.setQtdDiscos(Console.lerInteiro(sc, "Nova quantidade de discos: "));
+                        storage.setTipoDisco(Console.lerTexto(sc, "Novo tipo de disco: "));
+                        storage.setNivelRaid(Console.lerTexto(sc, "Novo nível de RAID: "));
+                        storage.setIopsMaximo(Console.lerDecimal(sc, "Novo IOPS máximo: "));
+                        storage.setCapacidadeUtilDisponivel(Console.lerDecimal(sc, "Nova capacidade útil (GB): "));
                         System.out.println("Especificações de Storage atualizadas!");
                     } else {
                         System.out.println("Opção inválida!");
@@ -614,7 +609,7 @@ public class PainelGestor {
         System.out.println("Rack " + rack.getNome() + " removido.");
     }
 
-    private void gerenciarClientesEContratos() {
+    private void gerenciarClientesEContratos() throws UsuarioException {
         boolean noMenu = true;
         while (noMenu) {
             System.out.print("1- Listar clientes\n2- Consultar detalhes de um cliente\n"
@@ -665,7 +660,7 @@ public class PainelGestor {
         String termo = Console.lerTexto(sc, "Informe o ID ou e-mail do cliente: ");
         Cliente cliente = gerenciadorUsuarios.buscarPorId(termo);
         if (cliente == null) {
-            Usuario usuario = gerenciadorUsuarios.buscarUsuarioPorEmail(termo);
+            var usuario = gerenciadorUsuarios.buscarUsuarioPorEmail(termo);
             if (usuario instanceof Cliente) {
                 cliente = (Cliente) usuario;
             }
@@ -696,7 +691,7 @@ public class PainelGestor {
         }
     }
 
-    private void cadastrarClientePeloGestor() {
+    private void cadastrarClientePeloGestor() throws UsuarioException {
         int tipo = Console.lerInteiro(sc, "Tipo de conta (1- Pessoa Física  2- Pessoa Jurídica): ");
         if (tipo != 1 && tipo != 2) {
             System.out.println("Tipo inválido.");
@@ -715,8 +710,8 @@ public class PainelGestor {
                 novo = gerenciadorUsuarios.cadastrarPessoaJuridica(nome, email, senha, cnpj);
             }
             System.out.println("Cliente " + novo.getNome() + " cadastrado com ID " + novo.getId() + ".");
-        } catch (UsuarioException ue) {
-            System.out.println("Erro ao cadastrar: " + ue.getMessage());
+        } catch (IllegalArgumentException iae) {
+            System.out.println("Erro ao cadastrar: " + iae.getMessage());
         }
     }
 
@@ -745,15 +740,11 @@ public class PainelGestor {
         }
         System.out.println("Pagamentos registrados:");
         for (Pagamento p : pagamentos) {
-            double valor = p.getValor();
-            if (p.getStatus() == StatusPagamento.APROVADO) {
-                valor = p.getValorPago();
-            }
             System.out.println("  Pagamento #" + p.getId()
                     + " | Contrato #" + p.getContrato().getId()
                     + " | Cliente: " + p.getCliente().getNome()
                     + " | Status: " + p.getStatus()
-                    + " | Valor: " + Console.formatarValor(valor));
+                    + " | Valor: " + Console.formatarValor(p.getValorPago()));
         }
     }
 
@@ -941,4 +932,49 @@ public class PainelGestor {
     private void emDesenvolvimento(String requisito) {
         System.out.println("Em desenvolvimento (" + requisito + ").");
     }
+
+    private void gerenciarUsuarios(){
+        boolean noMenu = true;
+        while(noMenu){
+            int opcao = Console.lerInteiro(sc, "1 - Cadastrar Usuário\n" +
+                    "2 - Listar Usuários\n" +
+                    "3 - Procurar Usuário\n");
+
+            switch(opcao){
+                case 1:
+                    cadastrarUsuario();
+                    break;
+
+                case 2:
+                    listarUsuarios();
+                    break;
+
+                case 3:
+                    procurarUsuario();
+                    break;
+
+            }
+        }
+
+    }
+
+    private void cadastrarUsuario(){
+
+
+    }
+
+    private void listarUsuarios(){
+
+
+    }
+
+    private void procurarUsuario(){
+
+
+
+    }
+
+
+
+
 }

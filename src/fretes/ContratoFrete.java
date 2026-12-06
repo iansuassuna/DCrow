@@ -96,7 +96,7 @@ public class ContratoFrete {
             return false;
         }
         LocalDate hoje = LocalDate.now();
-        if (!hoje.isBefore(getDataFim())) {
+        if (hoje.isAfter(getDataFim())) {
             return true;
         } else {
             return false;

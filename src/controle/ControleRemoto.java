@@ -6,7 +6,6 @@ import chamados.GerenciadorChamados;
 import fretes.ContratoFrete;
 import fretes.FreteException;
 import fretes.GerenciadorFretes;
-import pagamentos.GerenciadorPagamentos;
 import monitoramento.MonitorServidores;
 import servidores.EstadoOperacional;
 import servidores.GerenciadorServidores;
@@ -22,16 +21,14 @@ public class ControleRemoto {
     private final GerenciadorServidores gerenciadorServidores;
     private final GerenciadorFretes gerenciadorFretes;
     private final GerenciadorChamados gerenciadorChamados;
-    private final GerenciadorPagamentos gerenciadorPagamentos;
     private final List<ComandoExecutado> comandos;
     private int proximoId;
 
     public ControleRemoto(GerenciadorServidores gerenciadorServidores, GerenciadorFretes gerenciadorFretes,
-                          GerenciadorChamados gerenciadorChamados, GerenciadorPagamentos gerenciadorPagamentos) {
+                          GerenciadorChamados gerenciadorChamados) {
         this.gerenciadorServidores = gerenciadorServidores;
         this.gerenciadorFretes = gerenciadorFretes;
         this.gerenciadorChamados = gerenciadorChamados;
-        this.gerenciadorPagamentos = gerenciadorPagamentos;
         this.comandos = new ArrayList<>();
         this.proximoId = 1;
     }
@@ -129,7 +126,9 @@ public class ControleRemoto {
             } catch (FreteException fe) {
                 throw new IllegalStateException("Servidor fretado sem contrato ativo.", fe);
             }
-            gerenciadorPagamentos.estornar(contrato, estorno);
+            if (estorno > 0) {
+                contrato.getCliente().creditar(estorno);
+            }
             String valorFormatado = String.format("R$ %.2f", estorno);
             detalhe += " | autorizado pelo chamado " + chamado.getId()
                     + " | contrato " + contrato.getId() + " encerrado | estorno: " + valorFormatado;
