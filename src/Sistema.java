@@ -136,7 +136,7 @@ public class Sistema {
         }
     }
 
-    private static void criarDadosDeExemplo(GerenciadorUsuarios gerenciadorUsuarios,
+    static void criarDadosDeExemplo(GerenciadorUsuarios gerenciadorUsuarios,
                                             GerenciadorServidores gerenciadorServidores) {
         PessoaFisica joao = new PessoaFisica("1", "João", "joao@exemplo.com", "123", "123.456.789-00");
         joao.creditar(2000);

@@ -88,20 +88,26 @@ public class Console {
     }
 
     public static void imprimirConversa(Chamado chamado) {
-        System.out.println(descreverChamado(chamado));
-        System.out.println("Aberto por " + chamado.getCliente().getNome() + " em "
-                + chamado.getDataAbertura().format(FORMATO_DATA_HORA));
+        System.out.println(descreverConversa(chamado));
+    }
+
+    // Usado pelo console e pela interface gráfica.
+    public static String descreverConversa(Chamado chamado) {
+        String texto = descreverChamado(chamado) + "\n";
+        texto += "Aberto por " + chamado.getCliente().getNome() + " em "
+                + chamado.getDataAbertura().format(FORMATO_DATA_HORA) + "\n";
         for (Mensagem mensagem : chamado.getMensagens()) {
             String papel = "Gestor";
             if (mensagem.foiEnviadaPeloCliente()) {
                 papel = "Cliente";
             }
-            System.out.println("  [" + mensagem.getDataHora().format(FORMATO_DATA_HORA) + "] "
-                    + mensagem.getAutor().getNome() + " (" + papel + "): " + mensagem.getTexto());
+            texto += "  [" + mensagem.getDataHora().format(FORMATO_DATA_HORA) + "] "
+                    + mensagem.getAutor().getNome() + " (" + papel + "): " + mensagem.getTexto() + "\n";
         }
         if (!chamado.estaAberto()) {
-            System.out.println("Resolvido em " + chamado.getDataResolucao().format(FORMATO_DATA_HORA) + ".");
+            texto += "Resolvido em " + chamado.getDataResolucao().format(FORMATO_DATA_HORA) + ".";
         }
+        return texto;
     }
 
     public static String descreverServidor(Servidor servidor) {
