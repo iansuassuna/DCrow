@@ -29,6 +29,7 @@ import servidores.ServidorDedicado;
 import servidores.ServidorGPU;
 import servidores.ServidorStorage;
 import servidores.StatusServidor;
+import usuarios.Cliente;
 import usuarios.Gestor;
 import usuarios.GerenciadorUsuarios;
 
@@ -99,7 +100,7 @@ public class PainelGestor {
                     gerenciarInventario();
                     break;
                 case 5:
-                    emDesenvolvimento("RF03");
+                    gerenciarClientesEContratos();
                     break;
                 case 6:
                     emitirRelatorios();
@@ -605,6 +606,145 @@ public class PainelGestor {
         }
         gerenciadorServidores.removerRack(rack);
         System.out.println("Rack " + rack.getNome() + " removido.");
+    }
+
+    private void gerenciarClientesEContratos() {
+        boolean noMenu = true;
+        while (noMenu) {
+            System.out.print("1- Listar clientes\n2- Consultar detalhes de um cliente\n"
+                    + "3- Cadastrar novo cliente\n4- Listar contratos ativos\n"
+                    + "5- Listar pagamentos\n0- Voltar\n");
+            int opcao = Console.lerInteiro(sc, "Escolha: ");
+            switch (opcao) {
+                case 1:
+                    listarClientes();
+                    break;
+                case 2:
+                    consultarCliente();
+                    break;
+                case 3:
+                    cadastrarClientePeloGestor();
+                    break;
+                case 4:
+                    listarContratosAtivos();
+                    break;
+                case 5:
+                    listarPagamentosGestor();
+                    break;
+                case 0:
+                    noMenu = false;
+                    break;
+                default:
+                    System.out.println("Opção inválida!");
+            }
+        }
+    }
+
+    private void listarClientes() {
+        List<Cliente> clientes = gerenciadorUsuarios.listarClientes();
+        if (clientes.isEmpty()) {
+            System.out.println("Nenhum cliente cadastrado.");
+            return;
+        }
+        System.out.println("Clientes cadastrados:");
+        for (Cliente c : clientes) {
+            System.out.println("  ID " + c.getId() + " | " + c.getNome()
+                    + " | " + c.getTipoDocumento() + ": " + c.getDocumentoFiscal()
+                    + " | E-mail: " + c.getEmail()
+                    + " | Saldo: " + Console.formatarValor(c.getSaldoConta()));
+        }
+    }
+
+    private void consultarCliente() {
+        String termo = Console.lerTexto(sc, "Informe o ID ou e-mail do cliente: ");
+        Cliente cliente = gerenciadorUsuarios.buscarClientePorId(termo);
+        if (cliente == null) {
+            var usuario = gerenciadorUsuarios.buscarUsuarioPorEmail(termo);
+            if (usuario instanceof Cliente) {
+                cliente = (Cliente) usuario;
+            }
+        }
+        if (cliente == null) {
+            System.out.println("Cliente não encontrado.");
+            return;
+        }
+
+        System.out.println("\n--- Ficha do Cliente ---");
+        System.out.println("ID: " + cliente.getId() + " | Nome: " + cliente.getNome());
+        System.out.println(cliente.getTipoDocumento() + ": " + cliente.getDocumentoFiscal()
+                + " | E-mail: " + cliente.getEmail());
+        System.out.println("Saldo em conta: " + Console.formatarValor(cliente.getSaldoConta()));
+
+        List<ContratoFrete> contratos = gerenciadorFretes.listarPorCliente(cliente);
+        System.out.println("Contratos (" + contratos.size() + "):");
+        if (contratos.isEmpty()) {
+            System.out.println("  (nenhum contrato)");
+        } else {
+            for (ContratoFrete cf : contratos) {
+                System.out.println("  Contrato #" + cf.getId()
+                        + " | Servidor #" + cf.getServidor().getId()
+                        + " | Status: " + cf.getStatus()
+                        + " | Até " + cf.getDataFim().format(Console.FORMATO_DATA)
+                        + " | Valor: " + Console.formatarValor(cf.getValorTotal()));
+            }
+        }
+    }
+
+    private void cadastrarClientePeloGestor() {
+        int tipo = Console.lerInteiro(sc, "Tipo de conta (1- Pessoa Física  2- Pessoa Jurídica): ");
+        if (tipo != 1 && tipo != 2) {
+            System.out.println("Tipo inválido.");
+            return;
+        }
+        String nome = Console.lerTexto(sc, "Nome / Razão Social: ");
+        String email = Console.lerTexto(sc, "E-mail: ");
+        String senha = Console.lerTexto(sc, "Senha inicial: ");
+        try {
+            Cliente novo;
+            if (tipo == 1) {
+                String cpf = Console.lerTexto(sc, "CPF: ");
+                novo = gerenciadorUsuarios.cadastrarPessoaFisica(nome, email, senha, cpf);
+            } else {
+                String cnpj = Console.lerTexto(sc, "CNPJ: ");
+                novo = gerenciadorUsuarios.cadastrarPessoaJuridica(nome, email, senha, cnpj);
+            }
+            System.out.println("Cliente " + novo.getNome() + " cadastrado com ID " + novo.getId() + ".");
+        } catch (IllegalArgumentException iae) {
+            System.out.println("Erro ao cadastrar: " + iae.getMessage());
+        }
+    }
+
+    private void listarContratosAtivos() {
+        List<ContratoFrete> ativos = gerenciadorFretes.listarContratosAtivos();
+        if (ativos.isEmpty()) {
+            System.out.println("Nenhum contrato ativo no momento.");
+            return;
+        }
+        System.out.println("Contratos ativos:");
+        for (ContratoFrete cf : ativos) {
+            System.out.println("  Contrato #" + cf.getId()
+                    + " | Cliente: " + cf.getCliente().getNome()
+                    + " | Servidor #" + cf.getServidor().getId()
+                    + " | Início: " + cf.getDataInicio().format(Console.FORMATO_DATA)
+                    + " | Fim: " + cf.getDataFim().format(Console.FORMATO_DATA)
+                    + " | Total: " + Console.formatarValor(cf.getValorTotal()));
+        }
+    }
+
+    private void listarPagamentosGestor() {
+        List<Pagamento> pagamentos = gerenciadorPagamentos.getPagamentos();
+        if (pagamentos.isEmpty()) {
+            System.out.println("Nenhum pagamento registrado.");
+            return;
+        }
+        System.out.println("Pagamentos registrados:");
+        for (Pagamento p : pagamentos) {
+            System.out.println("  Pagamento #" + p.getId()
+                    + " | Contrato #" + p.getContrato().getId()
+                    + " | Cliente: " + p.getCliente().getNome()
+                    + " | Status: " + p.getStatus()
+                    + " | Valor: " + Console.formatarValor(p.getValorPago()));
+        }
     }
 
     private void emitirRelatorios() {

@@ -66,6 +66,7 @@ public class Sistema {
 
             System.out.println("\n=== DCROW ===");
             System.out.println("1- Entrar");
+            System.out.println("2- Cadastrar-se como cliente");
             System.out.println("0- Sair");
             int opcao = ui.Console.lerInteiro(sc, "Escolha uma opção: ");
 
@@ -73,10 +74,8 @@ public class Sistema {
                 System.out.println("Encerrando o sistema...");
                 sistemaAtivo = false;
             } else if (opcao == 1) {
-                System.out.print("Digite e-mail: ");
-                String email = sc.next();
-                System.out.print("Digite senha: ");
-                String senha = sc.next();
+                String email = ui.Console.lerTexto(sc, "Digite e-mail: ");
+                String senha = ui.Console.lerTexto(sc, "Digite senha: ");
 
                 try {
                     Usuario usuario = autenticador.login(email, senha);
@@ -94,6 +93,35 @@ public class Sistema {
                     }
                 } catch (AutenticacaoException ae) {
                     System.out.println("Erro ao entrar: " + ae.getMessage());
+                }
+            } else if (opcao == 2) {
+                int tipo = ui.Console.lerInteiro(sc, "Tipo de conta (1- Pessoa Física  2- Pessoa Jurídica): ");
+                if (tipo != 1 && tipo != 2) {
+                    System.out.println("Tipo inválido.");
+                    continue;
+                }
+                String nome;
+                if (tipo == 1){
+                    nome = ui.Console.lerTexto(sc, "Nome: ");
+                }
+                else{
+                    nome = ui.Console.lerTexto(sc, "Razão Social: ");
+                }
+                String email = ui.Console.lerTexto(sc, "E-mail: ");
+                String senha = ui.Console.lerTexto(sc, "Senha: ");
+                try {
+                    Cliente novoCliente;
+                    if (tipo == 1) {
+                        String cpf = ui.Console.lerTexto(sc, "CPF: ");
+                        novoCliente = gerenciadorUsuarios.cadastrarPessoaFisica(nome, email, senha, cpf);
+                    } else {
+                        String cnpj = ui.Console.lerTexto(sc, "CNPJ: ");
+                        novoCliente = gerenciadorUsuarios.cadastrarPessoaJuridica(nome, email, senha, cnpj);
+                    }
+                    System.out.println("Cadastro realizado com sucesso! ID: " + novoCliente.getId()
+                            + ". Agora você já pode entrar no sistema.");
+                } catch (IllegalArgumentException iae) {
+                    System.out.println("Erro no cadastro: " + iae.getMessage());
                 }
             } else {
                 System.out.println("Opção inválida!");

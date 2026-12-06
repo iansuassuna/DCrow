@@ -128,4 +128,14 @@ public class GerenciadorFretes {
                     + ", estado: " + servidor.getEstado() + ").");
         }
     }
+
+    public List<ContratoFrete> listarPorCliente(Cliente cliente) {
+        List<ContratoFrete> resultado = new ArrayList<>();
+        for (ContratoFrete contrato : contratos) {
+            if (contrato.getCliente().equals(cliente)) {
+                resultado.add(contrato);
+            }
+        }
+        return resultado;
+    }
 }
