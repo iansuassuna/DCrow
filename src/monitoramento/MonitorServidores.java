@@ -36,7 +36,14 @@ public class MonitorServidores {
         servidor.registrarLeitura(servidor.getUsoCpu(), servidor.getUsoMemoriaRAM(), temperatura);
         avaliar(servidor);
     }
-
+    public void simularFalha(Servidor servidor) {
+        servidor.registrarFalha();
+        String mensagem = "Falha crítica detectada no hardware do servidor #" + servidor.getId() + ".";
+        if (servidor.getCliente() != null) {
+            mensagem += " Cliente afetado: " + servidor.getCliente().getNome() + ".";
+        }
+        gerenciadorAlertas.registrar(servidor, TipoAlerta.DESLIGAMENTO_EMERGENCIA, NivelAlerta.CRITICO, mensagem);
+    }
     public void avaliar(Servidor servidor) {
         if (!servidor.estaLigado()) {
             return;

@@ -152,6 +152,13 @@ public abstract class Servidor {
         this.estado = EstadoOperacional.DESLIGADO;
         zerarUso();
     }
+    public void registrarFalha() {
+        if (estado == EstadoOperacional.DESLIGADO) {
+            throw new IllegalStateException("Um servidor desligado não pode sofrer falha operacional.");
+        }
+        this.estado = EstadoOperacional.ERRO;
+        zerarUso();
+    }
 
     // Temperatura de um servidor ligado e ocioso; tipos que esquentam mais sobrescrevem.
     public double getTemperaturaBase() {
