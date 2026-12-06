@@ -41,7 +41,10 @@ public class MonitorServidores {
         if (!servidor.estaLigado()) {
             return;
         }
-
+        if (servidor.getPercentualArmazenamento() > LIMITE_SOBRECARGA) {
+            registrarSeNovo(servidor, TipoAlerta.DISCO_CHEIO, NivelAlerta.AVISO,
+                    "Uso de disco em " + formatar(servidor.getPercentualArmazenamento()) + "%.");
+        }
         if (servidor.getTemperatura() >= TEMPERATURA_DESLIGAMENTO) {
             servidor.desligarEmergencia();
             String mensagem = "Temperatura de " + formatar(servidor.getTemperatura())
@@ -87,6 +90,11 @@ public class MonitorServidores {
                 0, servidor.getMemoriaRAMGB());
         double temperatura = servidor.getTemperaturaBase() + cpu * 0.5 + variacao(4);
         servidor.registrarLeitura(cpu, ram, temperatura);
+        // Disco sobe entre 0% e 2% da capacidade total a cada ciclo (sem passar do limite)
+        double acrescimoDisco = random.nextDouble() * (servidor.getArmazenamentoTotalGB() * 0.02);
+        double novoDisco = limitar(servidor.getUsoArmazenamentoGB() + acrescimoDisco,
+                0, servidor.getArmazenamentoTotalGB());
+        servidor.setUsoArmazenamentoGB(novoDisco);
     }
 
     // Número aleatório entre -maximo e +maximo
