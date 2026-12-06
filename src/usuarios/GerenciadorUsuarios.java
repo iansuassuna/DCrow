@@ -7,13 +7,9 @@ public class GerenciadorUsuarios {
 
     private List<Usuario> usuarios;
 
-    public GerenciadorUsuarios() {
-        this.usuarios = new ArrayList<>();
-    }
+    public GerenciadorUsuarios() { this.usuarios = new ArrayList<>();}
 
-    public void adicionarUsuario(Usuario usuario) {
-        this.usuarios.add(usuario);
-    }
+    public void adicionarUsuario(Usuario usuario) { this.usuarios.add(usuario);}
 
     public void removerUsuario(Usuario usuario) {
         this.usuarios.remove(usuario);
