@@ -734,4 +734,18 @@ public class PainelGestor {
     private void emDesenvolvimento(String requisito) {
         System.out.println("Em desenvolvimento (" + requisito + ").");
     }
+
+    private void gerenciarUsuarios(){
+
+
+    }
+
+    private void cadastrarUsuario(){
+
+
+    }
+
+
+
+
 }
