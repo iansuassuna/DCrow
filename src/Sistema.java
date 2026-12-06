@@ -20,7 +20,7 @@ import java.util.Scanner;
 
 public class Sistema {
 
-    public static void main(String[] args) throws UsuarioException {
+    public static void main(String[] args) {
         GerenciadorServidores gerenciadorServidores = new GerenciadorServidores();
         GerenciadorUsuarios gerenciadorUsuarios = new GerenciadorUsuarios();
         GerenciadorFretes gerenciadorFretes = new GerenciadorFretes();
@@ -28,7 +28,8 @@ public class Sistema {
         GerenciadorAlertas gerenciadorAlertas = new GerenciadorAlertas();
         MonitorServidores monitor = new MonitorServidores(gerenciadorServidores, gerenciadorAlertas);
         GerenciadorChamados gerenciadorChamados = new GerenciadorChamados();
-        ControleRemoto controleRemoto = new ControleRemoto(gerenciadorServidores, gerenciadorFretes, gerenciadorChamados);
+        ControleRemoto controleRemoto = new ControleRemoto(gerenciadorServidores, gerenciadorFretes, gerenciadorChamados,
+                gerenciadorPagamentos);
         Autenticador autenticador = new Autenticador(gerenciadorUsuarios);
         GeradorRelatorios geradorRelatorios = new GeradorRelatorios(gerenciadorServidores, gerenciadorFretes,
                 gerenciadorPagamentos, gerenciadorAlertas);
@@ -116,8 +117,8 @@ public class Sistema {
                     }
                     System.out.println("Cadastro realizado com sucesso! ID: " + novoCliente.getId()
                             + ". Agora você já pode entrar no sistema.");
-                } catch (IllegalArgumentException iae) {
-                    System.out.println("Erro no cadastro: " + iae.getMessage());
+                } catch (UsuarioException ue) {
+                    System.out.println("Erro no cadastro: " + ue.getMessage());
                 }
             } else {
                 System.out.println("Opção inválida!");

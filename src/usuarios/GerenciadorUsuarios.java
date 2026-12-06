@@ -66,8 +66,11 @@ public class GerenciadorUsuarios {
     }
 
     public Usuario buscarUsuarioPorEmail(String email) {
+        if (email == null) {
+            return null;
+        }
         for (Usuario usuario : usuarios) {
-            if (usuario.getEmail().equals(email)) {
+            if (usuario.getEmail().equalsIgnoreCase(email.trim())) {
                 return usuario;
             }
         }
@@ -95,11 +98,21 @@ public class GerenciadorUsuarios {
 
     // Métodos para facilitar os cadastros
 
+    // Pula os ids já usados por qualquer usuário (clientes e gestores).
     private String gerarId() {
-        while (buscarPorId(String.valueOf(proximoId)) != null) {
+        while (existeId(String.valueOf(proximoId))) {
             proximoId++;
         }
         return String.valueOf(proximoId++);
+    }
+
+    private boolean existeId(String id) {
+        for (Usuario usuario : usuarios) {
+            if (usuario.getId().equals(id)) {
+                return true;
+            }
+        }
+        return false;
     }
 
 

@@ -17,6 +17,7 @@ public class Pagamento {
     private MetodoPagamento metodo;         // definido quando o cliente paga
     private LocalDate dataPagamento;        // definido quando o cliente paga
     private double valorPago;               // pode ter juros, dependendo do método
+    private double valorEstornado;
 
     // Só o GerenciadorPagamentos (mesmo pacote) cria pagamentos
     Pagamento(int id, ContratoFrete contrato, LocalDate dataEmissao) {
@@ -45,6 +46,18 @@ public class Pagamento {
         this.status = StatusPagamento.REJEITADO;
     }
 
+    void registrarEstorno(double valor) {
+        if (status != StatusPagamento.APROVADO) {
+            throw new IllegalStateException("Só um pagamento aprovado pode ser estornado.");
+        }
+        this.valorEstornado += valor;
+    }
+
+    // O que ficou com o data center depois dos estornos
+    public double getValorLiquido() {
+        return valorPago - valorEstornado;
+    }
+
     public boolean estaVencido(LocalDate hoje) {
         return status == StatusPagamento.PENDENTE && hoje.isAfter(dataVencimento);
     }
@@ -64,4 +77,5 @@ public class Pagamento {
     public MetodoPagamento getMetodo() { return metodo; }
     public LocalDate getDataPagamento() { return dataPagamento; }
     public double getValorPago() { return valorPago; }
+    public double getValorEstornado() { return valorEstornado; }
 }
